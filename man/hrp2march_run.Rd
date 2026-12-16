@@ -4,12 +4,12 @@
 \alias{hrp2march_run}
 \title{Run the model}
 \usage{
-hrp2march_run(pars, days, state = NULL, every = 1, burn_years = 0)
+hrp2march_run(pars = NULL, days, state = NULL, every = 1, burn_years = 0, ...)
 }
 \arguments{
-\item{pars}{the parameter list from \code{\link[=hrp2march_parameters]{hrp2march_parameters()}}.}
+\item{pars}{the parameter list from \code{\link[=hrp2march_parameters]{hrp2march_parameters()}}, or \code{NULL} (the default) to build it from \code{...}.}
 
-\item{days}{number of days to run.}
+\item{days}{number of days to run. Name it when \code{pars} is left out (\code{hrp2march_run(days = 365, EIR = 5)}).}
 
 \item{state}{optional full state vector to start from, for example the \code{state} returned by an earlier run, which
 continues that run with \code{pars} (time restarts at 0, so time-varying inputs and the switch window count from the
@@ -21,6 +21,9 @@ restart).}
 adherence, no microscopy, fitness 1, no switch, and \code{ft} at its first value. The run then continues from that
 state with \code{pars}, with the switch window emptied (as \code{hrp2malaRia} does at seeding). Use it for a seasonal start,
 where the burn-in settles the model into its yearly cycle.}
+
+\item{...}{used when \code{pars} is \code{NULL}: arguments of \code{\link[=hrp2march_parameters]{hrp2march_parameters()}}, including any \code{hrp2malaRia} constant by
+name (see \code{\link[=ibm_defaults]{ibm_defaults()}}). Not allowed together with \code{pars}, which has already been built.}
 }
 \value{
 A list with
@@ -58,4 +61,8 @@ outputs describe its start state, except incidence, severe cases and deaths, whi
 pars <- hrp2march_parameters(EIR = 20, rdt_det = 0, n_age = 12, n_het = 2, K = 3)
 run <- hrp2march_run(pars, days = 3 * 365, every = 30)
 run$out[c("day", "freq_strain", "pfpr_210", "inc_all")]
+
+# the same, building the parameters in the call, with a longer treated episode
+run <- hrp2march_run(days = 3 * 365, every = 30, EIR = 20, rdt_det = 0, d_T = 6,
+                     n_age = 12, n_het = 2, K = 3)
 }

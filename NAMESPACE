@@ -3,6 +3,7 @@
 export(hrp2march_generator)
 export(hrp2march_parameters)
 export(hrp2march_run)
+export(ibm_defaults)
 export(p1_closure)
 export(seasonality_profile)
 importFrom(stats,dnbinom)

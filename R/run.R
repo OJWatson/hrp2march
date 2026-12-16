@@ -29,8 +29,8 @@ output_names <- c("freq_strain", "freq_res", "freq_inoc", "prev_all", "prev_u5",
 #' Runs the twin day by day from the start state in `pars`, or from `state`, and returns the daily outputs. A day's
 #' outputs describe its start state, except incidence, severe cases and deaths, which are the day's.
 #'
-#' @param pars the parameter list from [hrp2march_parameters()].
-#' @param days number of days to run.
+#' @param pars the parameter list from [hrp2march_parameters()], or `NULL` (the default) to build it from `...`.
+#' @param days number of days to run. Name it when `pars` is left out (`hrp2march_run(days = 365, EIR = 5)`).
 #' @param state optional full state vector to start from, for example the `state` returned by an earlier run, which
 #'   continues that run with `pars` (time restarts at 0, so time-varying inputs and the switch window count from the
 #'   restart).
@@ -39,6 +39,8 @@ output_names <- c("freq_strain", "freq_res", "freq_inoc", "prev_all", "prev_u5",
 #'   adherence, no microscopy, fitness 1, no switch, and `ft` at its first value. The run then continues from that
 #'   state with `pars`, with the switch window emptied (as `hrp2malaRia` does at seeding). Use it for a seasonal start,
 #'   where the burn-in settles the model into its yearly cycle.
+#' @param ... used when `pars` is `NULL`: arguments of [hrp2march_parameters()], including any `hrp2malaRia` constant by
+#'   name (see [ibm_defaults()]). Not allowed together with `pars`, which has already been built.
 #' @return A list with
 #'   * `out`: a data frame with one row per saved day, the column `day` and the outputs in the table below;
 #'   * `state`: the final state vector;
@@ -68,8 +70,24 @@ output_names <- c("freq_strain", "freq_res", "freq_inoc", "prev_all", "prev_u5",
 #' pars <- hrp2march_parameters(EIR = 20, rdt_det = 0, n_age = 12, n_het = 2, K = 3)
 #' run <- hrp2march_run(pars, days = 3 * 365, every = 30)
 #' run$out[c("day", "freq_strain", "pfpr_210", "inc_all")]
+#'
+#' # the same, building the parameters in the call, with a longer treated episode
+#' run <- hrp2march_run(days = 3 * 365, every = 30, EIR = 20, rdt_det = 0, d_T = 6,
+#'                      n_age = 12, n_het = 2, K = 3)
 #' @export
-hrp2march_run <- function(pars, days, state = NULL, every = 1, burn_years = 0) {
+hrp2march_run <- function(pars = NULL, days, state = NULL, every = 1, burn_years = 0, ...) {
+  # pars must be a parameter list or NULL (an unnamed number first is most likely days)
+  if (!is.null(pars) && !is.list(pars)) {
+    stop("pars must be the list from hrp2march_parameters(); name days when leaving pars out", call. = FALSE)
+  }
+
+  # the parameters: given, or built from ...; not both, since a built list already holds its inputs
+  if (is.null(pars)) {
+    pars <- hrp2march_parameters(...)
+  } else if (...length() > 0) {
+    stop("give either pars or arguments for hrp2march_parameters() in ..., not both", call. = FALSE)
+  }
+
   # the system at the start state in pars, and where each variable sits in its state vector
   sys <- dust2::dust_system_create(hrp2march_generator, pars, n_particles = 1)
   dust2::dust_system_set_state_initial(sys)

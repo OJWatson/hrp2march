@@ -1,7 +1,85 @@
 # Model inputs: hrp2malaRia's defaults, the age x heterogeneity grid, and the strain-layer
 # constants with the p1 table. The start state is the model's own equilibrium (equilibrium.R).
 
-# hrp2malaRia's default constants, under its names with dots as underscores (durations and decays in days)
+#' hrp2malaRia's default constants
+#'
+#' The human and mosquito constants of `hrp2malaRia` 0.2.3 that the twin uses, at `hrp2malaRia`'s defaults. Any of them can
+#' be changed by passing it by name to [hrp2march_parameters()] or [hrp2march_run()], under the name used here or under
+#' `hrp2malaRia`'s own name (for example `d_T = 6`, or `d.T = 6`; `uV = 14`, or `u.V = 14`). A name with dots that is
+#' not one of `hrp2malaRia`'s is read with its dots as underscores.
+#'
+#' The validation against `hrp2malaRia` covers these defaults only: other values run, and follow the same equations,
+#' but are not checked against the individual-based model.
+#'
+#' As in `hrp2malaRia`, `cT` defaults to 0.322 `cD` and `d_A` to 200 - `d_D` (`hrp2malaRia`'s `d.I - d.D`), so they
+#' follow a changed `cD` or `d_D` unless they are given too. The delays `delay_mos`, `delay_gam` and `d_E` are rounded
+#' to whole days, as `hrp2malaRia` rounds them to its daily time step, and must each be at least 2 days.
+#'
+#' @return A named list of the constants:
+#'
+#'   | name | `hrp2malaRia` | meaning | default |
+#'   |---|---|---|---|
+#'   | `d_death` | `d.death` | mean life expectancy (years) | 21 |
+#'   | `a0` | `a.0` | age scale of the biting rate, which is 1 - `rho` exp(-age / `a0`) relative to adults (days) | 2920 (8 x 365) |
+#'   | `rho` | `rho` | reduction of the biting rate at birth, in that age factor | 0.85 |
+#'   | `zeta_sd` | `zeta.sd` | variance of the log of each person's relative biting rate | 1.67 |
+#'   | `mu0` | `mu.0` | daily death rate of adult mosquitoes | 0.132 |
+#'   | `a_k` | `a.k` | daily rate at which a mosquito bites humans | 0.30677 |
+#'   | `delay_mos` | `delay.mos` | extrinsic incubation period of mosquitoes (days) | 10 |
+#'   | `delay_gam` | `delay.gam` | delay from a host's infection to its infectiousness to mosquitoes (days) | 12 |
+#'   | `d_E` | `d.E` | latent liver-stage period (days); also the number of daily age groups at the start of life | 12 |
+#'   | `d_T` | `d.T` | mean duration of treated clinical disease, T (days) | 5 |
+#'   | `d_D` | `d.D` | mean duration of untreated clinical disease, D (days) | 5 |
+#'   | `d_U` | `d.U` | mean duration of sub-patent infection, U (days) | 110 |
+#'   | `d_P` | `d.P` | mean duration of prophylaxis after treatment, P (days) | 25 |
+#'   | `d_A` | `d.A` | mean duration of asymptomatic patent infection, A (days) | 195 (200 - `d_D`) |
+#'   | `d1` | `d.1` | chance an infection is detected by microscopy at full blood-stage immunity | 0.160527 |
+#'   | `d_ID` | `d.ID` | mean duration (inverse decay rate) of blood-stage immunity ID (days) | 3650 |
+#'   | `ID0` | `I.D0` | scale of ID in the chance of detection | 1.577533 |
+#'   | `kD` | `k.D` | shape of ID in the chance of detection | 0.476614 |
+#'   | `uD` | `u.D` | refractory period of ID: days after a boost in which infections do not boost it | 9.44512 |
+#'   | `aD` | `a.D` | age scale of the age factor of detection (days) | 8001.99 |
+#'   | `fD0` | `f.D0` | age factor of detection at birth | 0.007055 |
+#'   | `gD` | `g.D` | shape of the age factor of detection | 4.8183 |
+#'   | `b0` | `b.0` | chance an infectious bite infects, without pre-erythrocytic immunity IB | 0.590076 |
+#'   | `b1` | `b.1` | that chance at full IB, relative to `b0` | 0.5 |
+#'   | `d_B` | `d.B` | mean duration (inverse decay rate) of IB (days) | 3650 |
+#'   | `IB0` | `I.B0` | scale of IB in the chance of infection | 43.8787 |
+#'   | `kB` | `k.B` | shape of IB in the chance of infection | 2.15506 |
+#'   | `uB` | `u.B` | refractory period of IB: days after a boost in which bites do not boost it | 7.19919 |
+#'   | `phi0` | `phi.0` | chance an infection is clinical, without clinical immunity | 0.791666 |
+#'   | `phi1` | `phi.1` | that chance at full clinical immunity, relative to `phi0` | 0.000737 |
+#'   | `d_CA` | `d.CA` | mean duration (inverse decay rate) of acquired clinical immunity ICA (days) | 10950 |
+#'   | `IC0` | `I.C0` | scale of clinical immunity in the chance of clinical disease | 18.02366 |
+#'   | `kC` | `k.C` | shape of clinical immunity in the chance of clinical disease | 2.36949 |
+#'   | `uC` | `u.C` | refractory period of ICA (days) | 6.06349 |
+#'   | `PM` | `P.M` | a newborn's maternal clinical immunity, as a share of the mean ICA of 20-21 year olds | 0.774368 |
+#'   | `d_CM` | `d.CM` | mean duration of maternal clinical immunity (days) | 67.6952 |
+#'   | `th0` | `theta.0` | chance an infection is severe, without severe immunity | 0.0749886 |
+#'   | `th1` | `theta.1` | that chance at full severe immunity, relative to `th0` | 0.0001191 |
+#'   | `IV0` | `I.V0` | scale of severe immunity in the chance of severe disease | 1.09629 |
+#'   | `kV` | `k.V` | shape of severe immunity in the chance of severe disease | 2.00048 |
+#'   | `fV0` | `f.V0` | age factor of severe disease at birth | 0.141195 |
+#'   | `aV` | `a.V` | age scale of the age factor of severe disease (days) | 2493.41 |
+#'   | `gV` | `g.V` | shape of the age factor of severe disease | 2.91282 |
+#'   | `uV` | `u.V` | refractory period of acquired severe immunity IVA (days) | 11.4321 |
+#'   | `d_VA` | `d.VA` | mean duration of IVA (days) | 10950 |
+#'   | `PVM` | `P.VM` | a newborn's maternal severe immunity, as a share of the mean IVA of 20-21 year olds | 0.195768 |
+#'   | `d_VM` | `d.VM` | mean duration of maternal severe immunity (days) | 76.8365 |
+#'   | `g1` | `g.1` | exponent of an A host's chance of detection in its infectiousness to mosquitoes | 1.82425 |
+#'   | `cD` | `c.D` | infectiousness to mosquitoes of D (and of A at full detection) | 0.0676909 |
+#'   | `cU` | `c.U` | infectiousness to mosquitoes of U | 0.0062 |
+#'   | `cT` | `c.T` | infectiousness to mosquitoes of T | 0.0217965 (0.322 x `cD`) |
+#'
+#'   The refractory periods (`uB`, `uC`, `uD`, `uV`) must be at least 1 day.
+#' @seealso [hrp2march_parameters()], [hrp2march_run()]
+#' @examples
+#' p <- ibm_defaults()
+#' p$d_T
+#'
+#' # a longer treated episode, by either name
+#' pars <- hrp2march_parameters(EIR = 20, d.T = 6, n_age = 12, n_het = 2, K = 3)
+#' @export
 ibm_defaults <- function() {
   # demography and biting: mean life (years), the age factor of biting (a0, rho), the variance of log biting rate
   list(d_death = 21, a0 = 8 * 365, rho = 0.85, zeta_sd = 1.67,
@@ -33,6 +111,54 @@ ibm_defaults <- function() {
 
        # infectiousness to mosquitoes: A's exponent on its detection, then D, U and T
        g1 = 1.82425, cD = 0.0676909, cU = 0.0062, cT = 0.322 * 0.0676909)
+}
+
+# hrp2malaRia's own name of each constant in ibm_defaults()
+ibm_names <- c(d_death = "d.death", a0 = "a.0", rho = "rho", zeta_sd = "zeta.sd", mu0 = "mu.0", a_k = "a.k",
+               delay_mos = "delay.mos", delay_gam = "delay.gam", d_E = "d.E", d_T = "d.T", d_D = "d.D", d_U = "d.U",
+               d_P = "d.P", d_A = "d.A", d1 = "d.1", d_ID = "d.ID", ID0 = "I.D0", kD = "k.D", uD = "u.D", aD = "a.D",
+               fD0 = "f.D0", gD = "g.D", b0 = "b.0", b1 = "b.1", d_B = "d.B", IB0 = "I.B0", kB = "k.B", uB = "u.B",
+               phi0 = "phi.0", phi1 = "phi.1", d_CA = "d.CA", IC0 = "I.C0", kC = "k.C", uC = "u.C", PM = "P.M",
+               d_CM = "d.CM", th0 = "theta.0", th1 = "theta.1", IV0 = "I.V0", kV = "k.V", fV0 = "f.V0", aV = "a.V",
+               gV = "g.V", uV = "u.V", d_VA = "d.VA", PVM = "P.VM", d_VM = "d.VM", g1 = "g.1", cD = "c.D",
+               cU = "c.U", cT = "c.T")
+
+# ibm_defaults() with the named values in x put in place, by our names or hrp2malaRia's
+ibm_constants <- function(x = list()) {
+  p <- ibm_defaults()
+  if (length(x) == 0) return(p)
+
+  # every value needs a name
+  nm <- names(x)
+  if (is.null(nm) || any(is.na(nm) | nm == "")) {
+    stop("every IBM constant passed in ... must be named (see ibm_defaults())", call. = FALSE)
+  }
+
+  # our name as it is, else hrp2malaRia's name, else the name with dots as underscores
+  key <- ifelse(nm %in% names(p), nm,
+                ifelse(nm %in% ibm_names, names(ibm_names)[match(nm, ibm_names)], gsub(".", "_", nm, fixed = TRUE)))
+
+  # stop on names that are none of these, and on a constant given twice
+  bad <- !key %in% names(p)
+  if (any(bad)) {
+    stop("unknown argument(s) or IBM constant(s): ", paste(nm[bad], collapse = ", "),
+         ". The IBM constants are listed by ibm_defaults()", call. = FALSE)
+  }
+  if (anyDuplicated(key)) {
+    stop("IBM constant(s) given more than once: ", paste(unique(key[duplicated(key)]), collapse = ", "), call. = FALSE)
+  }
+
+  # each a single finite number
+  ok <- vapply(x, function(v) is.numeric(v) && length(v) == 1 && is.finite(v), TRUE)
+  if (!all(ok)) stop("IBM constants must be single finite numbers: ", paste(nm[!ok], collapse = ", "), call. = FALSE)
+
+  # as in hrp2malaRia, cT and d_A follow cD and d_D unless they are given themselves
+  if ("cD" %in% key && !"cT" %in% key) p$cT <- 0.322 * x[[match("cD", key)]]
+  if ("d_D" %in% key && !"d_A" %in% key) p$d_A <- 200 - x[[match("d_D", key)]]
+
+  # the values in place
+  p[key] <- unname(x)
+  p
 }
 
 # n_age + 1 edges (years): one group per anchor interval, the rest by width in log(1 + age)
@@ -191,8 +317,8 @@ seasonality_profile <- function(ss) {
 #'   emergence varies around it, as in `hrp2malaRia`, so the realised annual EIR shifts.
 #' @param K strain-count cap (at least 3): levels hold 1 to K - 1 strains, and a tail holds K or more. The cost grows
 #'   linearly in K.
-#' @param n_age number of age groups after the first d.E (12) days of life, which have a group each, so the grid has
-#'   `n_age + 12` groups. The default is accurate; `n_age = 12` is a coarse grid for quick checks.
+#' @param n_age number of age groups after the first `d_E` days of life (12 by default), which have a group each, so the
+#'   grid has `n_age + d_E` groups. The default is accurate; `n_age = 12` is a coarse grid for quick checks.
 #' @param n_het number of biting-heterogeneity classes (Gauss-Hermite nodes of the log-normal).
 #' @param max_age oldest age in years, `hrp2malaRia`'s `max.age`.
 #' @param ft,rdt_det,rdt_nonadherence,microscopy_use the diagnostics: the share of fevers for which treatment is
@@ -227,6 +353,8 @@ seasonality_profile <- function(ss) {
 #' @param tail_r shape of the strain-count tail (counts of K or more), a single value or one for each of the states D,
 #'   A, U and T: the size r of a negative binomial for the count above K, so the share of the tail at exactly K is
 #'   (1 + x / r)^-r for a tail mean of K + x. 1 (the default) is the shifted geometric; larger r is closer to Poisson.
+#' @param ... `hrp2malaRia` constants to change from their defaults, by name (for example `d_T = 6`, `d.T = 6` or
+#'   `uV = 14`); see [ibm_defaults()] for every constant, its meaning and its default.
 #' @return A named list of the model's inputs, followed by its start state (`S0`, `P0`, `a0`, ... `rd0`), to pass to
 #'   [hrp2march_run()] or to [dust2::dust_system_create()] with [hrp2march_generator]. `n_age` in the list is the number
 #'   of groups of the whole grid, daily groups included. The diagnostics are held as values at the knots (`tt`, `ft_v`,
@@ -243,6 +371,9 @@ seasonality_profile <- function(ss) {
 #' # the treatment rate steps from 0.4 to 0.6 after one year
 #' pars <- hrp2march_parameters(EIR = 20, tt = c(0, 365), ft = c(0.4, 0.6),
 #'                              n_age = 12, n_het = 2, K = 3)
+#'
+#' # a longer refractory period of severe immunity than hrp2malaRia's default
+#' pars <- hrp2march_parameters(EIR = 20, uV = 14.5, n_age = 12, n_het = 2, K = 3)
 #' @export
 hrp2march_parameters <- function(EIR = 20, K = 8, n_age = 120, n_het = 5, max_age = 100,
                                  ft = 0.4, rdt_det = 1, rdt_nonadherence = 0, microscopy_use = 0,
@@ -253,14 +384,23 @@ hrp2march_parameters <- function(EIR = 20, K = 8, n_age = 120, n_het = 5, max_ag
                                  annual_nmf = c(2.235, 1.841, 1.503, 1.175, 0.928, 0.67, 0.486, 0.512, 0.475,
                                                 0.429, 0.652, 0.747, 0.804, 0.789),
                                  nmf_multiplier = 1,
-                                 ica_var = TRUE, imm_state = TRUE, n_q = 9, tail_r = 1) {
+                                 ica_var = TRUE, imm_state = TRUE, n_q = 9, tail_r = 1, ...) {
   # checks on the strain cap and the tail shape
   stopifnot(K >= 3, length(tail_r) %in% c(1, 4), all(tail_r > 0))
-  p <- ibm_defaults()
+
+  # hrp2malaRia's constants, with any given in ... in place
+  p <- ibm_constants(list(...))
+
+  # the delays in whole days, as the IBM rounds them to its daily step; the model's lags need at least 2 days each
+  d_E <- round(p$d_E); d_gam <- round(p$delay_gam); d_mos <- round(p$delay_mos)
+  if (min(d_E, d_gam, d_mos) < 2) stop("d_E, delay_gam and delay_mos must each be at least 2 days", call. = FALSE)
+
+  # the refractory periods, less a day, must not be negative
+  if (min(p$uB, p$uC, p$uD, p$uV) < 1) stop("the refractory periods uB, uC, uD and uV must be at least 1 day", call. = FALSE)
 
   ## grid and demography: a group per day for the first d.E days of life (everyone moves on daily),
   ## then age_edges() from there
-  e <- age_edges(n_age, max_age); n_nb <- p$d_E
+  e <- age_edges(n_age, max_age); n_nb <- d_E
 
   # edges in years: one a day up to d.E days, then the grid's edges beyond them
   edges <- c((0:n_nb) / 365, e[e > (n_nb + 0.5) / 365])
@@ -306,7 +446,7 @@ hrp2march_parameters <- function(EIR = 20, K = 8, n_age = 120, n_het = 5, max_ag
   # with fevers: each band's daily chance, weighted by the share of the group's ages in that band
   pf <- if (nmf) vapply(seq_len(n_age), function(i)
     sum(overlap(lo[i], hi[i], fb[-length(fb)], fb[-1]) * -expm1(-nmf_multiplier * annual_nmf / 365)), 0) else rep(0, n_age)
-  pd_res <- 1 - (1 - mu - c(rep(0, n_age - 1), r_age[n_age]))^(p$delay_gam - 1)   # P(death within d.gam - 1 days)
+  pd_res <- 1 - (1 - mu - c(rep(0, n_age - 1), r_age[n_age]))^(d_gam - 1)   # P(death within d.gam - 1 days)
 
   ## strain layer
   # the p1 table; K levels: 1 to K - 1 strains, then the pooled level, counted at K
@@ -339,12 +479,16 @@ hrp2march_parameters <- function(EIR = 20, K = 8, n_age = 120, n_het = 5, max_ag
   # each input as a value per knot
   rep_t <- function(x) rep_len(as.numeric(x), length(tt))
 
+  # leading zeros of the model's newborn cohort arrays: it reads back refX + 2 places from the birth row, so one more
+  # than the longest refractory period less a day (refB, refC, refD, refV below)
+  n_pad <- max(floor(c(p$uB, p$uC, p$uD, p$uV) - 1)) + 1
+
   pars <- list(
     # grid and strain-layer sizes, and the lags in days: of bites, of the reservoir that infects mosquitoes,
     # the extrinsic incubation, and of the strain draw (delay.gam + delay.mos + d.E - 1)
     n_age = n_age, n_het = n_het, K = K, n_lev = nl, n_z = tb$n_z, n_v = tb$n_v,
-    n_lag = p$d_E - 1, lag_g = p$delay_gam - 1, d_mos = p$delay_mos,
-    n_res = p$delay_gam + p$delay_mos + p$d_E - 1, n_tt = length(tt), n_nb = n_nb,
+    n_lag = d_E - 1, lag_g = d_gam - 1, d_mos = d_mos,
+    n_res = d_gam + d_mos + d_E - 1, n_tt = length(tt), n_nb = n_nb,
     r_age = r_age, th = th, wb = wb, wr = wr,
 
     # the age factor of detection at each group's middle, and maternal clinical immunity's decay averaged over
@@ -405,8 +549,8 @@ hrp2march_parameters <- function(EIR = 20, K = 8, n_age = 120, n_het = 5, max_ag
     refB = floor(p$uB - 1), refC = floor(p$uC - 1), refD = floor(p$uD - 1),
     frcB = p$uB - 1 - floor(p$uB - 1), frcC = p$uC - 1 - floor(p$uC - 1), frcD = p$uD - 1 - floor(p$uD - 1),
 
-    # padding and rows of the model's newborn cohort arrays
-    n_pad = 12, n_cb = 12 + n_nb + 1,
+    # padding and rows of the model's newborn cohort arrays: the zeros, the birth, then a row per daily group
+    n_pad = n_pad, n_cb = n_pad + n_nb + 1,
 
     # infection, clinical, detection and infectiousness constants
     b0 = p$b0, b1 = p$b1, IB0 = p$IB0, kB = p$kB,
