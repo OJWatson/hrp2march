@@ -307,3 +307,72 @@
   note: >
     From the switch on, microscopy use is 1 (switch.microscopy.use), so every case carrying only deleted strains is
     detected and deletions are neutral.
+
+# ---- sets added with the hrp2malaRia 0.2.3 bank (scored once the bank has their runs) -----------------------------
+
+- id: season-profile
+  group: season
+  claim: With seasonal transmission, the within-year cycle before seeding follows the IBM.
+  criterion: >
+    outside the IBM replicate band at no more than the allowed count of the setting x month points (the 24 monthly
+    values of the last two burn-in years) for PfPR 2-10, clinical incidence and adult EIR each, at the 12 seasonal
+    settings (Haut-Katanga and Equateur profiles, EIR 5, 20, 100, strong and central selection, ft 0.4)
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank's seasonal settings, the last two burn-in years
+  measured: ~
+  status: ~
+  note: >
+    The band's smooth is fitted on log EIR, the province and the level of the IBM median, since the seed noise of a
+    monthly value grows as transmission falls in the dry season.
+
+- id: season-spread
+  group: season
+  claim: With seasonal transmission, the deleted share of strains and the selection coefficient follow the IBM.
+  criterion: >
+    as the spread claims, at the 12 seasonal settings: outside the IBM replicate band at no more than the allowed count
+    of the setting x year points of the deleted share (years 1 to 20), and of the selection coefficients
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank's seasonal settings, years 1 to 20
+  measured: ~
+  status: ~
+
+- id: fixation-equilibrium
+  group: long
+  claim: Over 40 years under strong selection, as deletions approach fixation, prevalence, clinical incidence and the deleted share follow the IBM to their new level.
+  criterion: >
+    outside the IBM replicate band at no more than the allowed count of the setting x year points (years 1 to 40) for
+    PfPR 2-10, clinical incidence, under-5 clinical incidence and the deleted share each, at the 5 long settings (EIR 1,
+    2, 5 at ft 0.6 and EIR 2, 5 at ft 0.9)
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank's long settings, years 1 to 40
+  measured: ~
+  status: ~
+
+- id: switch-reequilibration
+  group: long
+  claim: After a switch at a 50% threshold, selection stops and the epidemiology falls back as in the IBM.
+  criterion: >
+    the trigger year inside the IBM replicate band (as switch-timing), and outside the band at no more than the allowed
+    count of the setting x year points (years 1 to 40) for PfPR 2-10, clinical incidence, under-5 clinical incidence and
+    the deleted share each, at the 2 long switch settings (EIR 2 and 5, ft 0.6, strong selection, threshold 50%, delay
+    2 years)
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank's long switch settings, years 1 to 40
+  measured: ~
+  status: ~
+  note: >
+    With two settings, the smooth of the band is linear in log EIR, and each trigger year keeps its own seed SD.
+
+- id: step-inputs
+  group: long
+  claim: A step in ft or in nonadherence five years after seeding moves prevalence, clinical incidence and the deleted share as in the IBM.
+  criterion: >
+    outside the IBM replicate band at no more than the allowed count of the setting x year points (years 1 to 20) for
+    PfPR 2-10, clinical incidence and the deleted share each, at the 4 step settings (EIR 5 and 50, central selection,
+    ft 0.4; at year 5 ft to 0.8 or nonadherence 0.1 to 0.5)
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank's step settings, years 1 to 20
+  measured: ~
+  status: ~
+  note: >
+    The twin takes each step as a knot on the IBM's day: the new value holds from day round(365 x 5) + 1 after seeding.

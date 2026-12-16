@@ -18,7 +18,7 @@ claims <- setNames(claims, vapply(claims, `[[`, "", "id"))
 settings <- read.csv(file.path(dir, "bank_settings.csv"))
 settings <- settings[settings$id %in% bank$id, ]
 settings$selection <- factor(settings$selection, c("strong", "central", "weak"))
-rep_ok <- is.na(settings$switch_threshold)           # the settings without the switch, scored by every claim but the switch ones
+rep_ok <- settings$set %in% c("core", "nmf")         # the core and fever settings, scored by every claim but those of the other sets
 
 ## 1. yearly values per run: bin 0 is the two years before seeding, bins 1-20 the years after ----
 measures <- c("pfpr_210", "pcr_210", "prev_all", "inc", "inc_05", "eir_adult", "freq", "clin_mono",
@@ -47,15 +47,17 @@ vmed <- function(n) { u <- unique(n)
 # SD is proportional to the level (rel: (SD / median)^2; share: SD^2 / (m (1 - m)); slope: SD^2). Cells whose seeds are
 # identical are left out of the fit and take the fitted value. Then the band: k = qt(0.975, df) sqrt(1 + v), with
 # v the variance of the median of n seeds and df = (n - 1) x independent units / coefficients. Shares are cut to 0-1.
-smooth_band <- function(d, type, cap) {
+smooth_band <- function(d, type, cap, terms_in = NULL) {   # terms_in: the smooth's terms, for a set with few settings
   m <- pmin(pmax(d$ibm_mid, 1e-4), 1 - 1e-4)
   d$y <- switch(type, rel = (d$ibm_sd_cell / d$ibm_mid)^2, slope = d$ibm_sd_cell^2, share = d$ibm_sd_cell^2 / (m * (1 - m)))
   terms <- c(year = "poly(log(year), 2)", eir = "poly(log(eir), 2)", ft = "factor(ft)", selection = "selection", fitness = "factor(fitness)")
   terms <- terms[switch(type, rel = c("eir", "ft"), slope = c("eir", "ft", "selection", "fitness"), share = names(terms))]
+  if (!is.null(terms_in)) terms <- terms_in
   ok <- is.finite(d$y) & d$y > 0
   terms <- terms[vapply(names(terms), function(v) length(unique(d[[v]][ok])) > 1, NA)]   # drop a term with one level
-  g <- glm(reformulate(terms, "y"), Gamma(link = "log"), d[ok, ])
-  f <- predict(g, d, type = "response")
+  # near fixation the seed variances span orders of magnitude and the gamma fit can fail: then a log-normal fit instead
+  g <- tryCatch(glm(reformulate(terms, "y"), Gamma(link = "log"), d[ok, ]), error = function(e) lm(reformulate(terms, "log(y)"), d[ok, ]))
+  f <- if (inherits(g, "glm")) predict(g, d, type = "response") else exp(predict(g, d) + sigma(g)^2 / 2)
   d$ibm_sd <- switch(type, rel = abs(d$ibm_mid) * sqrt(f), slope = sqrt(f), share = sqrt(f * m * (1 - m)))
   units <- if (type == "share") length(unique(d$id[ok])) else sum(ok)     # the years of one run count once
   df <- (median(d$ibm_n) - 1) * units / length(coef(g))
@@ -66,10 +68,10 @@ smooth_band <- function(d, type, cap) {
   cbind(d, fit_units = units, fit_coefs = length(coef(g)), fit_df = df, ibm_k = k)
 }
 share_m <- c("pfpr_210", "pcr_210", "prev_all", "freq", "clin_mono", paste0("s_", c("S", "D", "A", "U", "T", "P")), "pcr_all")
-score <- function(runs, tvals, keys, type = "rel", cap = FALSE) {   # runs, tvals: key columns plus value
+score <- function(runs, tvals, keys, type = "rel", cap = FALSE, terms_in = NULL) {   # runs, tvals: key columns plus value
   b <- aggregate(runs["value"], runs[keys], function(x) c(mid = median(x), sd = sd(x), n = length(x)))
   b <- cbind(b[keys], setNames(as.data.frame(b$value), paste0("ibm_", c("mid", "sd_cell", "n"))))
-  smooth_band(merge(b, setNames(tvals[c(keys, "value")], c(keys, "twin")), by = keys), type, cap)
+  smooth_band(merge(b, setNames(tvals[c(keys, "value")], c(keys, "twin")), by = keys), type, cap, terms_in)
 }
 pts <- list(); fits <- list()
 add <- function(claim, d, scored = TRUE) {
@@ -136,7 +138,7 @@ for (id in names(burden)) for (m in burden[[id]]) {
 # same band, on the EIR cells, since a seed's trigger does not depend on the delay. With two EIRs that trigger, the gamma
 # GLM of the seed variance has two cells and two coefficients (log EIR), so each cell keeps its own SD. A cell where no
 # IBM seed triggers within the run is inside when the twin does not trigger either.
-sw <- settings[!rep_ok, ]
+sw <- settings[settings$set == "switch", ]
 tr_ibm <- merge(unique(bank[bank$id %in% sw$id, c("id", "seed", "switch_trigger")]), sw[c("id", "eir")], by = "id")
 tr_tw <- merge(unique(twin[twin$id %in% sw$id, c("id", "switch_trigger")]), sw[c("id", "eir", "switch_delay")], by = "id")
 tc <- aggregate(switch_trigger ~ eir + seed, tr_ibm, function(x) x[1], na.action = na.pass)
@@ -162,6 +164,62 @@ for (m in c("freq", "clin_mono")) {
              data.frame(sw_tw[keys], year = sw_tw$bin, value = sw_tw[[m]]), c(keys, "year"), "share", TRUE)
   d$measure <- m; add("switch-spread", d)
 }
+
+# the sets added for the 0.2.3 bank, each scored once the bank has its runs (skipped until then). Their bands are the
+# same, with the smooth fitted on what each small set varies: seasonal profile on log EIR (three levels), the province and
+# the level of the IBM median (the seed noise of a monthly value grows as it falls); long runs on EIR and ft as usual;
+# the long switch and step sets (two EIRs) on log EIR, linear.
+set_ids <- function(x) settings$id[settings$set == x]
+yearly_n <- function(d, ids) { d <- d[d$id %in% ids, ]; d$seed[is.na(d$seed)] <- 0L
+  d$bin <- ifelse(d$year < 0, 0L, as.integer(ceiling(d$year)))
+  ya <- settings$years_after[match(d$id, settings$id)]; d <- d[d$bin <= ifelse(is.na(ya), 20, ya), ]   # the run's years
+  join_set(aggregate(d[measures], d[c("id", "seed", "bin")], mean)) }
+by_year <- function(claim, set, ms, terms_rel = NULL, terms_share = NULL) {   # setting x year points after seeding, by measure
+  bi <- yearly_n(bank, set_ids(set)); bt <- yearly_n(twin, set_ids(set)); bi <- bi[bi$bin >= 1, ]; bt <- bt[bt$bin >= 1, ]
+  for (m in ms) {
+    sh <- m %in% c("freq", "clin_mono")
+    d <- score(data.frame(bi[keys], year = bi$bin, value = bi[[m]]), data.frame(bt[keys], year = bt$bin, value = bt[[m]]),
+               c(keys, "year"), if (sh) "share" else "rel", m %in% share_m, if (sh) terms_share else terms_rel)
+    d$twin[!is.finite(d$twin)] <- Inf   # a twin value that is not a number counts as outside
+    d$measure <- m; add(claim, d)
+  }
+}
+lin_eir <- list(rel = c(eir = "log(eir)"), share = c(year = "poly(log(year), 2)", eir = "log(eir)"))
+if (length(set_ids("season"))) {
+  sset <- settings[settings$set == "season", c("id", "season")]
+  mo <- function(d) { d <- merge(d[d$id %in% sset$id & d$year < 0, c("id", "seed", "year", "pfpr_210", "inc", "eir_adult")], sset, by = "id")
+    d$month <- round(d$year * 365); join_set(d) }
+  mi <- mo(bank); mt <- mo(twin); ks <- c(keys, "season", "month")
+  for (m in c("pfpr_210", "inc", "eir_adult")) {
+    d <- score(data.frame(mi[ks], value = mi[[m]]), data.frame(mt[ks], value = mt[[m]]), ks, "rel", m %in% share_m,
+               c(eir = "poly(log(eir), 2)", season = "factor(season)", ibm_mid = "log(ibm_mid)"))
+    d$measure <- m; d$year <- NA; add("season-profile", d)
+  }
+  by_year("season-spread", "season", "freq")
+  si <- yearly_n(bank, set_ids("season")); st <- yearly_n(twin, set_ids("season"))
+  d <- score(slopes(si[si$bin >= 1, ]), slopes(st[st$bin >= 1, ]), keys, "slope"); d$measure <- "slope"; d$year <- NA
+  add("season-spread", d[is.finite(d$ibm_mid), ])
+}
+if (length(set_ids("long"))) by_year("fixation-equilibrium", "long", c("pfpr_210", "inc", "inc_05", "freq"))
+if (length(set_ids("long_switch"))) {
+  ls <- settings[settings$set == "long_switch", ]
+  ti <- unique(bank[bank$id %in% ls$id, c("id", "seed", "switch_trigger")]); tt <- unique(twin[twin$id %in% ls$id, c("id", "switch_trigger")])
+  b <- aggregate(ti["switch_trigger"], ti["id"], function(x) c(mid = median(x), sd = sd(x), n = length(x), na = sum(is.na(x))))
+  b <- cbind(b["id"], setNames(as.data.frame(b$switch_trigger), c("ibm_mid", "ibm_sd_cell", "ibm_n", "n_na")))
+  b <- merge(merge(b, ls[c("id", "eir")], by = "id"), setNames(tt, c("id", "twin")), by = "id")
+  ok <- b$n_na == 0   # with one setting per EIR, the seed SD of each (an exact fit on log EIR); as switch-timing
+  g <- suppressWarnings(glm(ibm_sd_cell^2 ~ log(eir), Gamma(link = "log"), b[ok, ]))
+  b$ibm_sd <- sqrt(predict(g, b, type = "response")); b$ibm_sd[!ok] <- NA
+  k <- qt(0.975, (median(b$ibm_n) - 1) * sum(ok) / length(coef(g))) * sqrt(1 + vmed(b$ibm_n))
+  b$ibm_lo <- b$ibm_mid - k * b$ibm_sd; b$ibm_hi <- b$ibm_mid + k * b$ibm_sd
+  b$inside <- ifelse(b$n_na == b$ibm_n, is.na(b$twin), !is.na(b$twin) & b$twin >= b$ibm_lo & b$twin <= b$ibm_hi)
+  b$measure <- "trigger"; b$year <- NA; b$claim <- "switch-reequilibration"; b$scored <- TRUE
+  by_year("switch-reequilibration", "long_switch", c("pfpr_210", "inc", "inc_05", "freq"), lin_eir$rel, lin_eir$share)
+  p <- pts[["switch-reequilibration"]]; b[setdiff(names(p), names(b))] <- NA; pts[["switch-reequilibration"]] <- rbind(b[names(p)], p)
+}
+if (length(set_ids("step"))) by_year("step-inputs", "step", c("pfpr_210", "inc", "freq"), lin_eir$rel, lin_eir$share)
+new_claims <- c(`season-profile` = "season", `season-spread` = "season", `fixation-equilibrium` = "long",
+                `switch-reequilibration` = "long_switch", `step-inputs` = "step")
 
 # non-malarial fevers: the same band tests at the fever settings (one per EIR x ft cell), each claim pooled over
 # its measures. ref, drawn for reference only: the IBM median of the same setting with fevers off.
@@ -197,7 +255,8 @@ series <- c("spread-deleted-share", "spread-deletion-only-cases", "nmf-spread", 
 epi <- "epi-after-seeding"
 per_setting <- c(series, "selection-coefficient", epi)  # claims whose units are settings, not cells
 multi <- c(`baseline-states` = "state", `nmf-baseline` = "measure", `nmf-spread` = "measure",   # claims that pool several measures
-           `severe-cases` = "measure", deaths = "measure", `switch-spread` = "measure", `epi-after-seeding` = "measure")
+           `severe-cases` = "measure", deaths = "measure", `switch-spread` = "measure", `epi-after-seeding` = "measure",
+           setNames(rep("measure", length(new_claims)), names(new_claims)))
 mlab <- c(pfpr_210 = "PfPR 2-10", pcr_210 = "PCR 2-10", prev_all = "all-age prevalence", inc = "clinical incidence",
           inc_05 = "under-5 incidence", eir_adult = "adult EIR", freq = "deleted share", slope = "selection coefficient",
           severe = "severe, all ages", severe_05 = "severe, under 5", deaths = "deaths, all ages", deaths_05 = "deaths, under 5",
@@ -207,6 +266,8 @@ bias_of <- function(id) {
   if (is.null(d) || id %in% c("strain-cap", "switch-timing") || !any(d$scored)) return(NULL)
   d <- d[d$scored, ]
   if (id %in% c(series, names(burden), epi)) d <- d[is.na(d$year) | d$year == 20, ]
+  if (id %in% names(new_claims)) d <- d[(is.na(d$year) | d$year == max(d$year, na.rm = TRUE)) & is.finite(d$twin), ]   # the last year
+  if (!is.null(d$measure)) d <- d[!d$measure %in% "trigger", ]
   if (id %in% names(burden)) d$measure <- paste0(d$measure, ifelse(is.na(d$year), "", "@20"))   # before seeding, and year 20
   g <- if (id %in% names(multi)) split(d, d[[multi[[id]]]]) else list(d)
   g <- g[vapply(g, nrow, 0L) > 0]
@@ -214,6 +275,7 @@ bias_of <- function(id) {
   if (id == "switch-spread") g <- g[order(names(g) != "freq")]
   if (id == epi) g <- g[c("pfpr_210", "inc", "inc_05")]
   r <- do.call(rbind, lapply(g, function(x) pool(x, if (id == "selection-coefficient" || isTRUE(x$measure[1] == "slope")) "logit"
+                                                   else if (id %in% names(new_claims)) (if (x$measure[1] %in% c("freq", "clin_mono")) "pp" else "pct")
                                                    else if (id %in% series) "pp" else "pct")))
   dp <- pmin(pmax(2, ceiling(-log10(r$bias_hi - r$bias_lo)), ceiling(-log10(abs(r$bias))) + 1), 5)   # decimals: two, or enough to read the interval and the bias
   est <- sprintf("%+.*f%s (%.*f to %.*f)", dp, r$bias, unit_txt[r$unit], dp, r$bias_lo, dp, r$bias_hi)
@@ -259,6 +321,7 @@ res <- lapply(claims, function(cl) {
   r
 })
 res <- do.call(rbind, res); rownames(res) <- NULL
+res <- res[!res$id %in% names(new_claims)[!new_claims %in% settings$set], ]   # the new sets' claims, once the bank has them
 set_res <- function(id, measured, ok) { res$measured[res$id == id] <<- measured
   res$status[res$id == id] <<- if (ok) "pass" else "fail" }
 
@@ -301,6 +364,16 @@ set_res("switch-spread", sprintf("deleted share outside at %d of %d setting x ye
                                  100 * no[["clin_mono"]] / np[["clin_mono"]], sub("^[^;]*; ", "", res$measured[res$id == "switch-spread"])),
         all(as.vector(no) <= allowed(as.vector(np), claims$`switch-spread`$max_outside)))
 
+# the new sets' claims hold for each of their measures
+lab_m <- c(pfpr_210 = "PfPR 2-10", inc = "clinical incidence", inc_05 = "under-5 clinical incidence", eir_adult = "adult EIR",
+           freq = "deleted share", slope = "selection coefficient", trigger = "trigger year")
+for (id in intersect(names(new_claims), res$id)) {
+  d <- pts[[id]]; d <- d[d$scored, ]; ms <- unique(d$measure)
+  no <- tapply(!d$inside, d$measure, sum, na.rm = TRUE)[ms]; np <- table(d$measure)[ms]
+  set_res(id, paste0(paste(sprintf("%s outside at %d of %d (%.0f%%)", lab_m[ms], no, np, 100 * no / np), collapse = ", "), "; ",
+                     sub("^[^;]*; ", "", res$measured[res$id == id])), all(as.vector(no) <= allowed(as.vector(np), claims[[id]]$max_outside)))
+}
+
 # checks on the twin itself, from 03_twin.R
 neutral <- chk$neutral; neutral_f <- chk$neutral_f; cap <- chk$cap
 cons <- max(sapply(neutral, `[[`, "cons"))
@@ -331,6 +404,7 @@ pts[["strain-cap"]] <- rbind(data.frame(claim = "strain-cap", eir = cap$eir, K =
 ## 5. save ----
 cols <- c("claim", "id", "eir", "ft", "selection", "fitness", "year", "state", "measure", "K", "ibm_mid", "ibm_lo", "ibm_hi",
           "ibm_sd", "ibm_sd_cell", "ibm_n", "twin", "ref", "inside", "scored")
+cols <- c(cols, intersect(c("season", "month"), unique(unlist(lapply(pts, names)))))   # the seasonal profile's, when scored
 pts <- do.call(rbind, lapply(pts, function(d) { d[setdiff(cols, names(d))] <- NA; d[cols] }))
 write.csv(pts, file.path(dir, paste0(stem, "points.csv")), row.names = FALSE)
 write.csv(res, file.path(dir, paste0(stem, "results.csv")), row.names = FALSE)

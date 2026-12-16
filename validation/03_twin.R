@@ -1,4 +1,5 @@
-# Run the twin at every bank setting (NMF off and on, and the threshold switch) and run the checks on the twin
+# Run the twin at every bank setting (NMF off and on, the threshold switch, seasonality, long runs and steps in
+# the inputs) and run the checks on the twin
 # itself (conservation, flat start, neutrality, strain cap, run time). Saves twin.rds (the bank's long format,
 # seed NA) and twin_checks.rds (the check results 04_compare.R scores). About 45 minutes on 12 cores.
 # Run from the package root, with hrp2march installed (the compiled model loads like any package).
@@ -19,15 +20,28 @@ out_cols <- c("freq_strain", "prev_all", "pfpr_210", "pcr_210", "inc_all", "inc_
               "eir_adult", "S_tot", "D_tot", "A_tot", "U_tot", "T_tot", "P_tot",
               "pcr_all", "sev_all", "sev_u5", "dth_all", "dth_u5")
 sw_delay <- function(s) if (is.na(s$switch_delay)) 0 else s$switch_delay   # as the bank's call
+has <- function(s, v) !is.null(s[[v]]) && !is.na(s[[v]])                      # the new settings' columns
+# the bank's burn-in years, and the IBM's time at seeding (the burn-in call's last time: 365 x years + 1 rounded up to a
+# multiple of the storage interval, 30), which fixes the day of the year for seasonal settings
+burn_years <- if (is.null(attr(bank, "design")$burn_in_years)) 40 else attr(bank, "design")$burn_in_years
+seed_t <- ceiling((365 * burn_years + 1) / 30) * 30
+drc <- if (any(!is.na(settings$season))) { e <- new.env(); utils::data("DRC", package = "hrp2malaRia", envir = e); e$DRC }
 
 twin_setting <- function(s) {
   grid <- sort(bank$year[bank$id == s$id & bank$seed == min(bank$seed[bank$id == s$id])])
   days <- max(round(grid * 365))
-  p <- hrp2march_parameters(EIR = s$eir, K = K, ft = s$ft, rdt_det = s$rdt_det,
-                            rdt_nonadherence = s$rdt_nonadherence, microscopy_use = s$microscopy_use,
-                            fitness = s$fitness, init_freq = 0.06, nmf = s$nmf,
-                            switch_threshold = s$switch_threshold, switch_delay = sw_delay(s))
-  o <- hrp2march_run(p, days)$out
+  # a step in ft or rdt_nonadherence step_year years after seeding: the IBM's new value from day round(365 x step_year) + 1
+  step <- function(x, input) if (has(s, "step_input") && s$step_input == input) c(x, s$step_to) else x
+  tt <- if (has(s, "step_input")) c(0, round(365 * s$step_year)) else 0
+  # seasonal settings: the province's profile, the IBM's phase at seeding, and the bank's burn-in from the start
+  season <- if (has(s, "season")) seasonality_profile(unlist(drc[1:7, s$season]))
+  p <- hrp2march_parameters(EIR = s$eir, K = K, ft = step(s$ft, "ft"), rdt_det = s$rdt_det,
+                            rdt_nonadherence = step(s$rdt_nonadherence, "rdt_nonadherence"), tt = tt,
+                            microscopy_use = s$microscopy_use, fitness = s$fitness, init_freq = 0.06, nmf = s$nmf,
+                            switch_threshold = s$switch_threshold, switch_delay = sw_delay(s),
+                            season = season, season_t0 = if (is.null(season)) 0 else seed_t)
+  r <- hrp2march_run(p, days, burn_years = if (is.null(season)) 0 else burn_years)
+  o <- r$out
   trig <- tail(o$trig, 1); trig <- if (trig > 0) trig else NA   # the trigger day, NA if never
   # before seeding the twin sits at its start, under the burn-in's diagnostics (every strain detected: deaths)
   o0 <- hrp2march_run(modifyList(p, list(rdt_v = 1 + 0 * p$rdt_v, nad_v = 0 * p$nad_v, mic_v = 0 * p$mic_v)), 1)$out
@@ -38,6 +52,11 @@ twin_setting <- function(s) {
   pre <- grid < 0
   w <- lapply(w, function(x) replace(x, pre, NA))
   for (v in setdiff(out_cols, c("freq_strain", "mono_clin"))) w[[v]][pre] <- o0[[v]][1]
+  if (!is.null(season)) {   # seasonal: the burn-in's 30-day means at the storage times before seeding
+    bd <- nrow(r$burn); eb <- bd + round(grid[pre] * 365); sb <- eb - 29
+    cb <- function(x) { cs <- c(0, cumsum(x)); (cs[eb + 1] - cs[sb]) / 30 }
+    for (v in setdiff(out_cols, c("freq_strain", "mono_clin"))) w[[v]][pre] <- cb(r$burn[[v]])
+  }
   data.frame(id = s$id, seed = NA_integer_, set = s$set, eir = s$eir, ft = s$ft, rdt_det = s$rdt_det,
              microscopy_use = s$microscopy_use, rdt_nonadherence = s$rdt_nonadherence, fitness = s$fitness,
              nmf = s$nmf, switch_threshold = s$switch_threshold, switch_delay = s$switch_delay, year = grid,

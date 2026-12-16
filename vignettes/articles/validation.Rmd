@@ -23,6 +23,7 @@ twin <- readRDS(file.path(vdir, paste0(stem, "twin.rds")))
 res <- read.csv(file.path(vdir, paste0(stem, "results.csv")), stringsAsFactors = FALSE)
 pts <- read.csv(file.path(vdir, paste0(stem, "points.csv")), stringsAsFactors = FALSE)
 reg <- yaml::read_yaml(file.path(vdir, "claims.yml"))
+reg <- reg[vapply(reg, `[[`, "", "id") %in% res$id]   # claims of a set the bank does not have yet are not scored, nor shown
 stopifnot(all(res$bank == bank_name))
 
 claims <- do.call(rbind, lapply(reg, function(x) data.frame(
@@ -76,6 +77,20 @@ strains passes 5%, microscopy use becomes 1 after a delay of 0, 2 or 5 years. Th
 The core and switch runs use hrp2malaRia 0.2.0 (commit f079afe) and the fever runs 0.2.2 (commit 1f2e49d), which differs
 from 0.2.0 only in seeking treatment for a non-malarial fever with probability `ft` in every infection state (0.2.0 treated
 fevers in D and A hosts whatever `ft`). The twin follows 0.2.2's fever rule.
+
+```{r new-sets, results = "asis"}
+if (any(c("season", "long", "long_switch", "step") %in% bank$set)) cat(paste(
+  "Four further sets test the twin away from the core grid, at ft 0.4 unless stated. **Seasonal** settings (EIR 5, 20 and 100,",
+  "strong and central selection) take the rainfall profiles of two provinces of the Democratic Republic of the Congo in",
+  "hrp2malaRia's data, Haut-Katanga (one strong season) and Equateur (mild), in the burn-in and after seeding; the twin takes",
+  "the same profile, is burnt in for as many years as the bank and has the IBM's day of the year at seeding. **Long** settings run",
+  "40 years after seeding under strong selection (EIR 1, 2 and 5 at ft 0.6, EIR 2 and 5 at ft 0.9), long enough for deletions",
+  "to near fixation and for clinical incidence to overshoot and settle. **Long switch** settings (EIR 2 and 5, ft 0.6) switch",
+  "at a 50% share of deletion-only cases, two years after the trigger, and run 40 years. **Step** settings (EIR 5 and 50,",
+  "central selection) change ft from 0.4 to 0.8, or nonadherence from 0.1 to 0.5, five years after seeding; the twin takes",
+  "the step as a knot on the same day. These sets have few settings each, so their bands smooth the seed variance over what",
+  "each set varies (given with each claim).", sep = " "), "\n")
+```
 
 The twin starts each setting from its equilibrium with 6% of strains deleted, and runs the same number of years. It has
 a cap of `r tdes$K` strains per host (`K`), `r tdes$n_age` age groups and `r tdes$n_het` biting-heterogeneity classes.
@@ -318,6 +333,27 @@ switch_times <- function() {   # the switch year of the IBM (median over seeds) 
   sw_lab(data.frame(id = t$id, eir = sw_set$eir[match(t$id, sw_set$id)], twin = t$switch_time,
                     ibm = tapply(b$switch_time, b$id, median)[as.character(t$id)]))
 }
+## the sets added for the 0.2.3 bank: a label per setting and measure, and series of IBM band and twin
+all_set <- read.csv(file.path(vdir, "bank_settings.csv"))
+set_lab <- function(d) {
+  s <- all_set[match(d$id, all_set$id), ]
+  d$setting <- ifelse(s$set == "season", paste0(s$season, ", EIR ", s$eir),
+               ifelse(s$set == "step", paste0("EIR ", s$eir, ", ", sub("rdt_nonadherence", "nonadherence", s$step_input), " to ", s$step_to),
+                      paste0("EIR ", s$eir, ", ft ", s$ft)))
+  d$selection <- factor(s$selection, c("strong", "central", "weak"))
+  ml <- c(pfpr_210 = "PfPR 2-10", inc = "clinical\nincidence", inc_05 = "under-5\nincidence", eir_adult = "adult EIR", freq = "deleted\nshare")
+  d$lab <- factor(ml[d$measure], ml); d
+}
+set_series <- function(d, x, facet, ylab, title, xlab = "years after seeding", extra = "") {
+  d$xv <- d[[x]]; d <- d[!is.na(d$xv), ]
+  ggplot(d, aes(xv)) + geom_ribbon(aes(ymin = ibm_lo, ymax = ibm_hi, fill = "IBM"), alpha = 0.16) +
+    geom_line(aes(y = ibm_mid, colour = "IBM", linetype = "IBM")) + geom_line(aes(y = twin, colour = "twin", linetype = "twin")) +
+    geom_point(data = d[!d$inside %in% TRUE, ], aes(y = twin), colour = COL[["twin"]], fill = COL[["twin"]], shape = 24, size = 1.4) +
+    facet_grid(facet, scales = "free_y") + scale_y_continuous(breaks = few_breaks) + series_scales +
+    labs(x = xlab, y = ylab, title = title, caption = caption_text(extra)) +
+    theme_cmp() + theme(strip.text.y = element_text(angle = 0))
+}
+
 switch_series <- function(d, ylab, title) {
   d <- sw_lab(d); st <- switch_times()
   ggplot(d, aes(year)) + geom_ribbon(aes(ymin = ibm_lo, ymax = ibm_hi, fill = "IBM"), alpha = 0.16) +
@@ -438,6 +474,25 @@ figs <- list(
                                                      "never switches. Strong selection, ft 0.4, fitness 1, threshold 5%.")),
                        theme = theme_cmp())) & theme(legend.position = "top")
   },
+  `season-profile` = function() {
+    d <- set_lab(pc("season-profile")); d <- d[d$selection %in% "strong", ]; d$month <- d$month / 365
+    set_series(d, "month", lab ~ setting, NULL, "Within-year cycle before seeding, strong selection", "years before seeding",
+               "The last two burn-in years, monthly. The claim also scores the central-selection settings.")
+  },
+  `season-spread` = function() {
+    d <- set_lab(pc("season-spread")); s <- d[d$measure == "slope", ]; d <- d[d$measure == "freq", ]
+    set_series(d, "year", setting ~ selection, "deleted share of strains", "Deleted share of strains with seasonal transmission",
+               extra = sprintf("Selection coefficient: twin inside the band at %d of %d settings.", sum(s$inside), nrow(s)))
+  },
+  `fixation-equilibrium` = function() set_series(set_lab(pc("fixation-equilibrium")), "year", lab ~ setting, NULL,
+                                                 "Over 40 years under strong selection"),
+  `switch-reequilibration` = function() { d <- set_lab(pc("switch-reequilibration")); tr <- d[d$measure == "trigger", ]
+    set_series(d[d$measure != "trigger", ], "year", lab ~ setting, NULL, "After a switch at 50%, over 40 years",
+               extra = paste("Trigger year, twin against the IBM median (band):", paste(sprintf("%s %.2f against %.2f (%.2f to %.2f)", tr$setting,
+                             tr$twin, tr$ibm_mid, tr$ibm_lo, tr$ibm_hi), collapse = "; "))) },
+  `step-inputs` = function() set_series(set_lab(pc("step-inputs")), "year", lab ~ setting, NULL, "A step in an input at year 5",
+                                        extra = "The dotted line marks the step.") +
+    geom_vline(xintercept = 5, linetype = "11", colour = MUTED),
   `strain-cap` = function() {
     d <- pc("strain-cap"); d$rel <- 100 * (d$twin - d$ref) / d$ref; d$eirf <- factor(d$eir, sort(unique(d$eir)), paste("EIR", sort(unique(d$eir))))
     if (is.null(d$measure) || all(is.na(d$measure))) d$measure <- "fevers off"
@@ -453,7 +508,8 @@ figs <- list(
            caption = fold("Strong selection, ft 0.4, fitness 1, 20 years from 6% deleted. Triangles: fevers off (the claim); the filled triangle is the cap used for the comparison; the dotted lines are the 1% tolerance. Orange circles: fevers on, reported and not scored.")) +
       theme_cmp()
   })
-dim_of <- function(id) switch(id, `baseline-states` = c(10, 6.5), `nmf-baseline` = c(9, 15), `nmf-spread` = c(9, 15), `spread-deleted-share` = , `spread-deletion-only-cases` = , `severe-cases` = , deaths = c(9, 17), `epi-after-seeding` = c(9, 22), `switch-timing` = c(7, 4.2), `switch-spread` = c(9, 11),
+dim_of <- function(id) switch(id, `baseline-states` = c(10, 6.5), `nmf-baseline` = c(9, 15), `nmf-spread` = c(9, 15), `spread-deleted-share` = , `spread-deletion-only-cases` = , `severe-cases` = , deaths = c(9, 17), `epi-after-seeding` = c(9, 22), `switch-timing` = c(7, 4.2), `switch-spread` = c(9, 11), `season-profile` = c(12, 7), `season-spread` = c(9, 9),
+                              `fixation-equilibrium` = c(11, 9), `switch-reequilibration` = c(8, 9), `step-inputs` = c(9, 7),
                               `selection-coefficient` = c(9, 9.4), `strain-cap` = c(9, 3.4), c(9, 6.2))
 
 ## one claim's head and note, as markdown
