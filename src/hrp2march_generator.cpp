@@ -4027,7 +4027,7 @@ public:
     for (size_t i = 1; i <= shared.dim.fq.dim[0]; ++i) {
       for (size_t j = 1; j <= shared.dim.fq.dim[1]; ++j) {
         for (size_t k = 1; k <= shared.dim.fq.dim[2]; ++k) {
-          internal.sq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] = (shared.th[i - 1] > 0 ? internal.fq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] - internal.fq[i - 1 - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] : 0);
+          internal.sq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] = (shared.th[i - 1] > 0 ? internal.fq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] - monty::math::max<real_type>(internal.fq[i - 1 - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]], 0) : 0);
         }
       }
     }
@@ -4041,7 +4041,7 @@ public:
     for (size_t i = 1; i <= shared.dim.fq.dim[0]; ++i) {
       for (size_t j = 1; j <= shared.dim.fq.dim[1]; ++j) {
         for (size_t k = 1; k <= shared.dim.fq.dim[2]; ++k) {
-          internal.lq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] = (internal.sq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] < 0 ? static_cast<real_type>(0.5) * internal.fq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] / (shared.th[i - 1] * (-internal.sq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]]) + shared.tiny) : 1);
+          internal.lq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] = (internal.sq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] < 0 && internal.fq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] > 0 ? static_cast<real_type>(0.5) * internal.fq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] / (shared.th[i - 1] * (-internal.sq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]]) + shared.tiny) : 1);
         }
       }
     }
@@ -4049,7 +4049,7 @@ public:
       for (size_t j = 1; j <= shared.dim.mW.dim[1]; ++j) {
         for (size_t k = 1; k <= shared.dim.mW.dim[2]; ++k) {
           for (size_t l = 1; l <= shared.dim.mW.dim[3]; ++l) {
-            internal.mW[i - 1 + (j - 1) * shared.dim.mW.mult[1] + (k - 1) * shared.dim.mW.mult[2] + (l - 1) * shared.dim.mW.mult[3]] = internal.WI[i - 1 + (j - 1) * shared.dim.WI.mult[1] + (k - 1) * shared.dim.WI.mult[2] + (l - 1) * shared.dim.WI.mult[3]] / (internal.zc[i - 1 + (j - 1) * shared.dim.zc.mult[1] + (k - 1) * shared.dim.zc.mult[2]] + shared.tiny);
+            internal.mW[i - 1 + (j - 1) * shared.dim.mW.mult[1] + (k - 1) * shared.dim.mW.mult[2] + (l - 1) * shared.dim.mW.mult[3]] = (internal.zc[i - 1 + (j - 1) * shared.dim.zc.mult[1] + (k - 1) * shared.dim.zc.mult[2]] > 0 ? internal.WI[i - 1 + (j - 1) * shared.dim.WI.mult[1] + (k - 1) * shared.dim.WI.mult[2] + (l - 1) * shared.dim.WI.mult[3]] / (internal.zc[i - 1 + (j - 1) * shared.dim.zc.mult[1] + (k - 1) * shared.dim.zc.mult[2]] + shared.tiny) : 0);
           }
         }
       }
@@ -4071,7 +4071,7 @@ public:
     for (size_t i = 1; i <= shared.dim.mq.dim[0]; ++i) {
       for (size_t j = 1; j <= shared.dim.mq.dim[1]; ++j) {
         for (size_t k = 1; k <= shared.dim.mq.dim[2]; ++k) {
-          internal.mq[i - 1 + (j - 1) * shared.dim.mq.mult[1] + (k - 1) * shared.dim.mq.mult[2]] = 1 + internal.lam[i - 1 + (j - 1) * shared.dim.lam.mult[1]] * shared.th[i - 1] * internal.sq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] / (internal.fq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] + shared.tiny);
+          internal.mq[i - 1 + (j - 1) * shared.dim.mq.mult[1] + (k - 1) * shared.dim.mq.mult[2]] = (internal.fq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] > 0 ? 1 + internal.lam[i - 1 + (j - 1) * shared.dim.lam.mult[1]] * shared.th[i - 1] * internal.sq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] / (internal.fq[i - 1 + (j - 1) * shared.dim.fq.mult[1] + (k - 1) * shared.dim.fq.mult[2]] + shared.tiny) : 1);
         }
       }
     }

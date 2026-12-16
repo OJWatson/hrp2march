@@ -515,15 +515,17 @@ deaths[, ] <- (mu + (if (i == n_age) r_age[i] else 0)) * Npop[i, j]
 dim(deaths) <- c(n_age, n_het)
 births <- sum(deaths)
 # state shares after the day: 1 D, 2 A, 3 U, 4 T, 5 S, 6 P; mq: outflow per head of the state, relative
+# A state that has emptied (no share left, or a share below zero from round-off, as T and P once deletions have fixed
+# and nothing is detected) neither limits the slopes nor takes one.
 fq[, , 1:4] <- (sum(Za[i, j, , k]) + sum(Zb[i, j, , k])) / (Npop[i, j] + tiny)
 fq[, , 5] <- Sy[i, j] / (Npop[i, j] + tiny)
 fq[, , 6] <- Py[i, j] / (Npop[i, j] + tiny)
-sq[, , ] <- if (th[i] > 0) fq[i, j, k] - fq[i - 1, j, k] else 0
-lq[, , ] <- if (sq[i, j, k] < 0) 0.5 * fq[i, j, k] / (th[i] * (-sq[i, j, k]) + tiny) else 1
+sq[, , ] <- if (th[i] > 0) fq[i, j, k] - max(fq[i - 1, j, k], 0) else 0
+lq[, , ] <- if (sq[i, j, k] < 0 && fq[i, j, k] > 0) 0.5 * fq[i, j, k] / (th[i] * (-sq[i, j, k]) + tiny) else 1
 dim(fq, sq, lq) <- c(n_age, n_het, 6)
 lam[, ] <- min(min(lq[i, j, ]), 1)
 dim(lam) <- c(n_age, n_het)
-mq[, , ] <- 1 + lam[i, j] * th[i] * sq[i, j, k] / (fq[i, j, k] + tiny)
+mq[, , ] <- if (fq[i, j, k] > 0) 1 + lam[i, j] * th[i] * sq[i, j, k] / (fq[i, j, k] + tiny) else 1
 dim(mq) <- c(n_age, n_het, 6)
 # inflow from the group below; at i_mix it is pooled over het and shared out by het_wt
 update(S[, ]) <- (1 - mu - r_age[i] * mq[i, j, 5]) * Sy[i, j] + (if (i == 1) births * het_wt[j] else if (i == i_mix)
@@ -600,7 +602,7 @@ dim(WI) <- c(n_age, n_het, 6, 3)
 # ageing: each state's outflow carries that state's mean at the group's upper edge (as the cell means below)
 zc[, , ] <- fq[i, j, k] * Npop[i, j]
 dim(zc) <- c(n_age, n_het, 6)
-mW[, , , ] <- WI[i, j, k, l] / (zc[i, j, k] + tiny)
+mW[, , , ] <- if (zc[i, j, k] > 0) WI[i, j, k, l] / (zc[i, j, k] + tiny) else 0
 dmW[, , , ] <- if (th[i] > 0) mW[i, j, k, l] - mW[i - 1, j, k, l] else 0
 mWf[, , , ] <- mW[i, j, k, l] + (if (dmW[i, j, k, l] < 0) max(th[i] * dmW[i, j, k, l], -0.5 * mW[i, j, k, l]) else
   th[i] * dmW[i, j, k, l])
