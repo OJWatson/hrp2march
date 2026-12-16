@@ -224,7 +224,7 @@ imm_eq <- function(e, b, N, r, mu, th, In0, inflow) {
 
 # phi at mean clinical immunity m plus c, or (ica_var) its mean over the model's log-normal with variance v. As the
 # model's phi and phi_p.
-phi_eff <- function(m, v, c, pars, i) {
+phi_eff <- function(m, v, c, pars) {
   f <- function(x) pars$phi0 * (pars$phi1 + (1 - pars$phi1) / (1 + (x / pars$IC0)^pars$kC))
   if (pars$ica_var == 0) return(f(m + c))
 
@@ -286,7 +286,7 @@ mass_day <- function(M, X, h, phs, rhs, b, e, ft, pf, q) {
 
 # Steady masses of one age group: M = (1 - mu) W - r mq ZX mWf + inflow, W = day map of M, mWf each state's edge mean
 # (from mWb, the group below's; the model's limiter); prev: the group below's ZX, mW, mWf, mq and r (NULL at the first)
-mass_solve <- function(X, ZX, h, phs, rhs, b, e, ft, pf, q, mu, r, mq, th, i, pars, prev) {
+mass_solve <- function(X, ZX, h, phs, rhs, b, e, ft, pf, q, mu, r, mq, th, prev) {
   nh <- ncol(X); rp <- function(v) rep(v, 7)   # columns: the constant (M = 0), then unit masses in each state
   U <- cbind(0 * X, do.call(cbind, lapply(1:6, function(k) { Mk <- 0 * X; Mk[k, ] <- 1; Mk })))
 
@@ -338,7 +338,7 @@ solve_batch <- function(G, y) {
 
 # phi by source (S, A, U) at each state's own mean ICA m (3 x nh), with the variance left within states v, and
 # rhs = E[X phi] / (mean X E[phi]); as the model's phs and rhs
-phi_src <- function(m, v, c, pars, i) {
+phi_src <- function(m, v, c, pars) {
   f <- function(x) pars$phi0 * (pars$phi1 + (1 - pars$phi1) / (1 + (x / pars$IC0)^pars$kC))
 
   # without the spread: phi at each source's mean, and no low-immunity ratio
@@ -439,7 +439,7 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
           st <- solve_states(InX, h[i, ], phs_i[1, ], 1 - mu - r[i] * m6, ft, q, pars$pf[i], phs_i)
         } else {
           # phi at the cell's mean ICA and its spread
-          phi[i, ] <- phi_eff(ICA[i, ], VC[i, ], ICM0 * pars$icm_f[i] + pbc[i, ], pars, i)
+          phi[i, ] <- phi_eff(ICA[i, ], VC[i, ], ICM0 * pars$icm_f[i] + pbc[i, ], pars)
           st <- solve_states(InX, h[i, ], phi[i, ], 1 - mu - r[i] * m6, ft, q, pars$pf[i])
         }
 
@@ -455,12 +455,12 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
       }
       dps <- 0
       if (pars$imm_state == 1) {   # the ICA masses at these states, and phi by source from them
-        ms <- mass_solve(st$X, st$ZX, h[i, ], phs_i, rhs_i, pbc[i, ], pars$eC, ft, pars$pf[i], q, mu, r[i], m6, th[i], i, pars, pm1)
+        ms <- mass_solve(st$X, st$ZX, h[i, ], phs_i, rhs_i, pbc[i, ], pars$eC, ft, pars$pf[i], q, mu, r[i], m6, th[i], pm1)
 
         # each state's mean ICA and the cell's; the variance left within states; phi by source and rhs from them
         m <- pmax(ms$M, 0) / (st$X + 1e-300); mc <- colSums(pmax(ms$M, 0)) / N[i, ]
         Vw <- if (pars$ica_var == 1) pmax(VC[i, ] - colSums(st$X * (m - rep(mc, each = 6))^2) / N[i, ], 0) else 0 * mc
-        ps <- phi_src(rbind(m[5, ], m[2, ], m[3, ]), Vw, ICM0 * pars$icm_f[i] + pbc[i, ], pars, i)
+        ps <- phi_src(rbind(m[5, ], m[2, ], m[3, ]), Vw, ICM0 * pars$icm_f[i] + pbc[i, ], pars)
         dps <- max(abs(ps$phs - phs_i)); phs_i <- ps$phs; rhs_i <- ps$rhs; ICA[i, ] <- mc; phi[i, ] <- phs_i[1, ]
       }
 
@@ -469,7 +469,7 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
 
       # share of infections ending in T, with phi at the provisional boost 1 / (1 + h (uC - 1)), as the model's phi_p
       # (all strains detected here)
-      ph_p <- phi_eff(pmax(ICAs, 0), VC[i, ], ICM0 * pars$icm_f[i] + 1 / (1 + h[i, ] * pars$uc), pars, i)
+      ph_p <- phi_eff(pmax(ICAs, 0), VC[i, ], ICM0 * pars$icm_f[i] + 1 / (1 + h[i, ] * pars$uc), pars)
       Xs <- st$X
       pT_new <- ft * (ph_p * (Xs[5, ] + Xs[2, ] + Xs[3, ]) + Xs[1, ]) / colSums(Xs[c(1, 2, 3, 5), , drop = FALSE])
 
@@ -490,8 +490,8 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
     ID[i, ] <- id$I
     X[i, , ] <- t(st$X); PT[i, ] <- pT; ZXa[i, , ] <- t(st$ZX)
     if (pars$imm_state == 1) {   # the ICA masses at the converged states, then ID's (no selection, boost rD)
-      ms <- mass_solve(st$X, st$ZX, h[i, ], phs_i, rhs_i, pbc[i, ], pars$eC, ft, pars$pf[i], q, mu, r[i], m6, th[i], i, pars, pm1)
-      md <- mass_solve(st$X, st$ZX, h[i, ], phs_i, 1 + 0 * rhs_i, rD[i, ], pars$eD, ft, pars$pf[i], q, mu, r[i], m6, th[i], i, pars, pm2)
+      ms <- mass_solve(st$X, st$ZX, h[i, ], phs_i, rhs_i, pbc[i, ], pars$eC, ft, pars$pf[i], q, mu, r[i], m6, th[i], pm1)
+      md <- mass_solve(st$X, st$ZX, h[i, ], phs_i, 1 + 0 * rhs_i, rD[i, ], pars$eD, ft, pars$pf[i], q, mu, r[i], m6, th[i], pm2)
       pm1 <- ms; pm2 <- md
       MI[i, , , 1] <- t(ms$M); MI[i, , , 2] <- t(md$M); PHS[i, , ] <- t(phs_i); RHS[i, , ] <- t(rhs_i)
       ICA[i, ] <- colSums(ms$M) / N[i, ]; ID[i, ] <- colSums(md$M) / N[i, ]; mAID[i, ] <- pmax(md$M[2, ], 0) / (st$X[2, ] + 1e-300)
@@ -534,7 +534,7 @@ severe_start <- function(pars, prop, sw) {
     if (pars$imm_state == 1) {
       # IVA masses by state, carrying ICA's rhs; the cell mean from them
       pm <- mass_solve(t(sw$X[i, , ]), t(sw$ZX[i, , ]), h, t(sw$phs[i, , ]), t(sw$rhs[i, , ]), rV, pars$eV, pars$ft_v[1],
-                       pars$pf[i], pars, mu, r[i], t(sw$mq[i, , ]), th[i], i, pars, pm)
+                       pars$pf[i], pars, mu, r[i], t(sw$mq[i, , ]), th[i], pm)
       MV[i, , ] <- t(pm$M); IVA[i, ] <- colSums(pm$M) / N[i, ]
     }
   }
