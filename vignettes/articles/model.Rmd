@@ -262,9 +262,10 @@ host in D, A, U and T carries at least one strain.
 ## Age, heterogeneity and demography
 
 **Age groups.** The first `d.E` = 12 days of life have a group each, so everyone moves on every day. After them,
-`n_age` groups are spaced evenly in log(1 + age) up to `max_age` = 100 years, with a boundary at each of 0, 1, 2, 5,
-10, 15, 20, 21, 30, 40, 60, 80 and 100 years so that the IBM's reporting windows (under 5, 2-10, the mothers aged 20-21)
-fall on group edges. The grid is fine at young ages because that is where the chance of severe disease changes fastest
+`n_age` groups run up to `max_age` = 100 years, with a boundary at each of 0, 1, 2, 5, 10, 15, 20, 21, 30, 40, 60, 80
+and 100 years so that the IBM's reporting windows (under 5, 2-10, the mothers aged 20-21) fall on group edges. Each
+interval between two boundaries gets a number of groups in proportion to its width in log(1 + age), and those groups
+are evenly spaced in age within the interval. The grid is fine at young ages because that is where the chance of severe disease changes fastest
 with immunity. The default grid has 132 groups. At 120 groups every baseline output is within 0.06% of the same model at
 240, and at 60 within 0.33%.
 
