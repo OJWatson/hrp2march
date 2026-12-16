@@ -19,6 +19,7 @@ solve_blocks <- function(R) {
   n <- nrow(R); nc <- n + 1
   vapply(seq_len(ncol(R) / nc), function(j) {
     Rj <- R[, (j - 1) * nc + seq_len(nc)]
+
     # the block's solution, with a 1 appended for the constant column
     c(solve(Rj[, seq_len(n)], -Rj[, nc]), 1)
   }, numeric(nc))
@@ -30,9 +31,11 @@ day6 <- function(M, h, phi, ft, q, pf, phiA = phi, phiU = phi) {   # phi, phiA, 
   # the infected today by state (none in T or P), and the uninfected
   I <- cs(M, h); I[4, ] <- 0; I[6, ] <- 0
   u <- M - I
+
   # new infections of A, U and S hosts, and their clinical part, by source
   nI <- I[2, ] + I[3, ] + I[5, ]
   cl <- phi * I[5, ] + phiA * I[2, ] + phiU * I[3, ]
+
   # after the day, every strain detected: clinical cases and reinfected D are treated with ft, the rest of
   # the new infections go to A, and the uninfected progress
   Y <- matrix(c(u[1, ] * q$cDD + (1 - ft) * cl + (1 - ft) * I[1, ],
@@ -70,19 +73,24 @@ strain_day <- function(m, nT, iS, h, phi, ft, q, K, ln, g, pk, pf, phiA = phi, p
     y <- x; y[1, ] <- 0; y[2:nl, ] <- x[1:(nl - 1), ]; y[nl, ] <- y[nl, ] + x[nl, ]
     y
   }
+
   # A and U hosts infected, each a level up, and S hosts infected, at level 1
   fN <- up(cs(m[[2]] + m[[3]], h)); fN[1, ] <- fN[1, ] + iS
   fC <- up(cs(m[[2]], h * phiA) + cs(m[[3]], h * phiU)); fC[1, ] <- fC[1, ] + iS * phi   # the clinical part
+
   # reinfected D hosts, a level up
   fD <- up(cs(m[[1]], h))
+
   # a pooled state's strains after the new strain: its own plus one per host, and K for each arrival from
   # level K - 1; then those of infected A and U hosts, of reinfected D hosts, and their clinical part
   tl <- function(l) nT[[l]] + m[[l]][nl, ] + K * m[[l]][nl - 1, ]
   INN <- h * (tl(2) + tl(3)); IND <- h * tl(1); INC <- h * (phiA * tl(2) + phiU * tl(3))
+
   # levels and pooled strains of the hosts not infected (T is not infected)
   hl <- list(h, h, h, 0 * h)
   mu <- lapply(1:4, function(l) cs(m[[l]], 1 - hl[[l]]))
   nu <- lapply(1:4, function(l) nT[[l]] * (1 - hl[[l]]))
+
   # levels after the day, every strain detected, then the pooled strains
   Y <- list(mu[[1]] * q$cDD + (1 - ft) * fC + (1 - ft) * fD,
             mu[[2]] * q$cAA + mu[[1]] * q$cDA + fN - fC,
@@ -94,6 +102,7 @@ strain_day <- function(m, nT, iS, h, phi, ft, q, K, ln, g, pk, pf, phiA = phi, p
              nu[[4]] * q$cTT + ft * INC + ft * IND)
   Y[[4]] <- Y[[4]] + pf * (Y[[1]] + Y[[2]]); Y[1:2] <- lapply(Y[1:2], `*`, 1 - pf)   # fevers
   YN[[4]] <- YN[[4]] + pf * (YN[[1]] + YN[[2]]); YN[1:2] <- lapply(YN[1:2], `*`, 1 - pf)
+
   # strain loss: each exact level loses ln of its hosts to the level below; the pooled hosts at K (share pk)
   # lose a strain at g K and drop to K - 1; the pooled strains lose g of each, and K - 1 per host dropping
   Z <- vector("list", 8)
@@ -104,6 +113,7 @@ strain_day <- function(m, nT, iS, h, phi, ft, q, K, ln, g, pk, pf, phiA = phi, p
     Z[[2 * l - 1]] <- z
     Z[[2 * l]] <- YN[[l]] * (1 - g[[l]]) - g[[l]] * K * (K - 1) * pk[[l]] * y[nl, ]
   }
+
   # the day's map (levels and pooled strains, by state), and the pooled hosts and strains before loss
   list(Z = do.call(rbind, Z), Ytail = do.call(rbind, lapply(Y, function(y) y[nl, ])), YN = do.call(rbind, YN))
 }
@@ -115,17 +125,21 @@ solve_strains <- function(Inq, iS, h, phi, re1, ft, q, K, ln, mu_s, nbar, tol, p
   # unknowns per node: the K levels and the pooled strain sum of each state, plus a constant column
   nl <- K; nh <- length(phi); nq <- 4 * (nl + 1); nc <- nq + 1
   const <- seq(nc, nc * nh, by = nc)
+
   # unit masses: the day's map is applied to each unknown and to the constant at once
   I <- diag(nc)[, rep(seq_len(nc), nh)]
   m <- lapply(1:4, function(l) I[(l - 1) * (nl + 1) + 1:nl, , drop = FALSE])
   nT <- lapply(1:4, function(l) I[l * (nl + 1), ])
+
   # infections out of S enter only through the constant column
   iSc <- numeric(nc * nh); iSc[const] <- iS
   zero <- rep(list(0), 4)
   if (is.null(phs)) phs <- rbind(phi, phi, phi)
+
   # the day's map without the tail-loss terms (g = pk = 0)
   sd <- strain_day(m, nT, iSc, rep(h, each = nc), rep(phs[1, ], each = nc), ft, q, K, ln, zero, zero, pf,
                    rep(phs[2, ], each = nc), rep(phs[3, ], each = nc))
+
   # rows of level K - 1, the pooled level and the pooled strain sum, by state
   rK <- (0:3) * (nl + 1) + nl - 1; rT <- rK + 1; rN <- rT + 1
   f_prev <- NULL
@@ -140,9 +154,11 @@ solve_strains <- function(Inq, iS, h, phi, re1, ft, q, K, ln, mu_s, nbar, tol, p
       M[rK[l], ] <- M[rK[l], ] + a; M[rT[l], ] <- M[rT[l], ] - a
       M[rN[l], ] <- M[rN[l], ] - rep(g[l, ], each = nc) * sd$YN[l, ] - rep(gn[l, ], each = nc) * sd$Ytail[l, ]
     }
+
     # steady state: re1 M U - U + inflow = 0, solved block by block
     R <- re1[, rep(seq_len(nh), each = nc)] * M - I[1:nq, ]; R[, const] <- R[, const] + Inq
     U1 <- solve_blocks(R)
+
     # pooled hosts at the solution, and how far the tail means they give are from those assumed
     yt <- ev(sd$Ytail, U1)
     f <- pmax(ev(sd$YN, U1) / (yt + 1e-300), K) - nbar
@@ -157,6 +173,7 @@ solve_strains <- function(Inq, iS, h, phi, re1, ft, q, K, ln, mu_s, nbar, tol, p
     nb_prev <- nbar; f_prev <- f
     nbar <- pmax(nbar + step, K)
   }
+
   ## the day's map at the solution (for the next age group's inflow)
   list(q = U1[1:nq, , drop = FALSE], Zq = ev(M, U1), nbar = nbar)
 }
@@ -177,12 +194,14 @@ cohort <- function(u1, nh) {
 age_mult <- function(f, f0, th) {
   # first-order groups: every state leaves at the group's rate
   if (th == 0) return(f * 0 + 1)
+
   # each state's slope, one limiter per node keeping falling edge shares at least half the group's, and each
   # state's edge share over its share in the group
   sl <- f - f0
   lam <- pmin(1, apply(ifelse(sl < 0, 0.5 * f / (th * pmax(-sl, 1e-300)), 1), 2, min))
   1 + rep(lam, each = 6) * th * sl / (f + 1e-300)
 }
+
 # the group's mean plus th times the slope, falling by at most half
 edge <- function(In, In0, th) { d <- th * (In - In0); In + ifelse(d < 0, pmax(d, -0.5 * In), d) }
 
@@ -193,6 +212,7 @@ imm_eq <- function(e, b, N, r, mu, th, In0, inflow) {
   c1 <- (1 - mu - r * (1 + th)) * N
   I <- (c1 * b + r * th * N * In0 + inflow) / (N - c1 * e)
   In <- e * I + b
+
   # where the edge value would fall by more than half, the limiter holds it at half: solve those again
   lim <- th * (In - In0) < -0.5 * In
   if (any(lim)) {
@@ -207,6 +227,7 @@ imm_eq <- function(e, b, N, r, mu, th, In0, inflow) {
 phi_eff <- function(m, v, c, pars, i) {
   f <- function(x) pars$phi0 * (pars$phi1 + (1 - pars$phi1) / (1 + (x / pars$IC0)^pars$kC))
   if (pars$ica_var == 0) return(f(m + c))
+
   # the log-normal's squared coefficient of variation and the standard deviation of log ICA; ICA at the
   # nodes, rescaled to the exact mean m; then phi averaged over them
   cv <- ifelse(m > 1e-12, pmax(v, 0) / m^2, 0); ls <- sqrt(log1p(cv))
@@ -219,17 +240,20 @@ phi_eff <- function(m, v, c, pars, i) {
 # Fano factor of the boost renewal process of ICA (or, with ref, frc, u1, of IVA), as the model (h, pT, pf: one age group)
 fano_f <- function(h, pT, pf, pars, ref = pars$refC, frc = pars$frcC, u1 = pars$uc) {
   oT <- pT; oP <- 0 * pT; hist <- list(c(oT = list(oT), oP = list(oP)))
+
   # shares in T and P day by day after a boost (as the model's oTk, oPk)
   for (k in 2:(ref + 2)) {
     nT <- oT * pars$cTT + (1 - oT - oP) * (h * pT + pf); nP <- oP * pars$cPP + oT * pars$cTP
     oT <- nT; oP <- nP; hist[[k]] <- list(oT = oT, oP = oP)
   }
+
   # at u - 1 days on, between whole days ref and ref + 1; then the mean and variance of the days left in
   # T and P
   a <- hist[[ref + 1]]; b <- hist[[ref + 2]]
   Td <- (1 - frc) * a$oT + frc * b$oT; Pd <- (1 - frc) * a$oP + frc * b$oP
   ER <- Td * (pars$mT_ + pars$mP_) + Pd * pars$mP_
   VR <- Td * (pars$vT_ + pars$vP_ + (pars$mT_ + pars$mP_)^2) + Pd * (pars$vP_ + pars$mP_^2) - ER^2
+
   # the variance of the gap between boosts over its mean squared; the gap is u - 1 days, the days left in T and P,
   # then a geometric wait at h
   hh <- pmax(h, 1e-8)
@@ -248,6 +272,7 @@ mass_day <- function(M, X, h, phs, rhs, b, e, ft, pf, q) {
   nc <- h * ((1 - phs[1, ]) * b * X[5, ] + e * (1 - phs[1, ] * rhs[1, ]) * M[5, ] + (1 - phs[2, ]) * b * X[2, ] +
                e * (1 - phs[2, ] * rhs[2, ]) * M[2, ] + (1 - phs[3, ]) * b * X[3, ] + e * (1 - phs[3, ] * rhs[3, ]) * M[3, ])
   di <- h * (e * M[1, ] + b * X[1, ])
+
   # after the day's transitions, every strain detected; then fevers move D and A to T
   Y <- rbind(uM[1, ] * q$cDD + (1 - ft) * (clS + clA + di),
              uM[2, ] * q$cAA + uM[1, ] * q$cDA + nc,
@@ -258,20 +283,24 @@ mass_day <- function(M, X, h, phs, rhs, b, e, ft, pf, q) {
   Y[4, ] <- Y[4, ] + pf * (Y[1, ] + Y[2, ]); Y[1:2, ] <- (1 - pf) * Y[1:2, ]
   Y
 }
+
 # Steady masses of one age group: M = (1 - mu) W - r mq ZX mWf + inflow, W = day map of M, mWf each state's edge mean
 # (from mWb, the group below's; the model's limiter); prev: the group below's ZX, mW, mWf, mq and r (NULL at the first)
 mass_solve <- function(X, ZX, h, phs, rhs, b, e, ft, pf, q, mu, r, mq, th, i, pars, prev) {
   nh <- ncol(X); rp <- function(v) rep(v, 7)   # columns: the constant (M = 0), then unit masses in each state
   U <- cbind(0 * X, do.call(cbind, lapply(1:6, function(k) { Mk <- 0 * X; Mk[k, ] <- 1; Mk })))
+
   # the day applied to each column; B: the day's map of no mass (the boosts); A: its linear part
   Y <- mass_day(U, X[, rep(seq_len(nh), 7), drop = FALSE], rp(h), phs[, rep(seq_len(nh), 7), drop = FALSE],
                 rhs[, rep(seq_len(nh), 7), drop = FALSE], rp(b), e, ft, pf, q)
   B <- Y[, seq_len(nh), drop = FALSE]
   A <- array(Y[, -seq_len(nh)] - B[, rep(seq_len(nh), 6)], c(6, nh, 6))   # A[row, node, column]
+
   # mass entering from the group below at its edge mean, and the group below's means
   infl <- if (is.null(prev)) 0 * X else prev$r * prev$mq * prev$ZX * prev$mWf
   mWb <- if (is.null(prev)) 0 * X else prev$mW
   lim <- matrix(FALSE, 6, nh)
+
   # solve with the limiter off, then on wherever an edge mean would fall by more than half, until that settles
   for (pass in 1:3) {
     # M = cc W + d: the share of the day's mass that stays after death and the edge outflow, and the rest of
@@ -280,6 +309,7 @@ mass_solve <- function(X, ZX, h, phs, rhs, b, e, ft, pf, q, mu, r, mq, th, i, pa
     d <- ifelse(lim, 0, r * mq * th * ZX * mWb) + infl
     G <- -A * c(cc); for (k in 1:6) G[k, , k] <- 1 + G[k, , k]   # I - diag(cc) A, by node
     M <- solve_batch(G, cc * B + d)
+
     # the day's masses and state means at the solution
     W <- B; for (k in 1:6) W <- W + A[, , k] * rep(M[k, ], each = 6)
     mW <- W / (ZX + 1e-300)
@@ -287,10 +317,12 @@ mass_solve <- function(X, ZX, h, phs, rhs, b, e, ft, pf, q, mu, r, mq, th, i, pa
     if (all(lim_new == lim)) break
     lim <- lim_new
   }
+
   # with each state's edge mean (mWf) for the next group
   dm <- if (th > 0) mW - mWb else 0 * mW
   list(M = M, W = W, ZX = ZX, mW = mW, mWf = mW + ifelse(dm < 0, pmax(th * dm, -0.5 * mW), th * dm), mq = mq, r = r)
 }
+
 # G[row, node, column] x = y[, node] for every node at once, by elimination without pivoting (I - diag(c) A is
 # diagonally dominant by column: hosts are conserved and immunity decays)
 solve_batch <- function(G, y) {
@@ -303,18 +335,22 @@ solve_batch <- function(G, y) {
   for (k in n:1) { x[k, ] <- y[k, ]; if (k < n) for (j in (k + 1):n) x[k, ] <- x[k, ] - G[k, , j] * x[j, ]; x[k, ] <- x[k, ] / G[k, , k] }
   x
 }
+
 # phi by source (S, A, U) at each state's own mean ICA m (3 x nh), with the variance left within states v, and
 # rhs = E[X phi] / (mean X E[phi]); as the model's phs and rhs
 phi_src <- function(m, v, c, pars, i) {
   f <- function(x) pars$phi0 * (pars$phi1 + (1 - pars$phi1) / (1 + (x / pars$IC0)^pars$kC))
+
   # without the spread: phi at each source's mean, and no low-immunity ratio
   if (pars$ica_var == 0) return(list(phs = f(m + rep(c, each = 3)), rhs = 1 + 0 * m))
   cv <- c(pmin(rep(v, each = 3) / pmax(m^2, 1e-24), 1e6)); ls <- sqrt(log1p(cv))   # 3 x nh, then nodes on a third axis
+
   # log-normal ICA at the nodes for each source, rescaled to its exact mean
   z <- rep(pars$zq, each = length(m))
   Xr <- exp(ls * z - ls^2 / 2)
   Xr <- array(Xr, c(3, length(c), pars$n_q)); w <- rep(pars$wq, each = length(m))
   Xq <- c(m) * Xr / c(apply(Xr * w, c(1, 2), sum) + 1e-300)
+
   # phi at the nodes (weighted), its mean, and the mean of ICA times phi
   fq <- f(Xq + rep(c, each = 3)) * w
   pq <- apply(fq, c(1, 2), sum); xpq <- apply(Xq * fq, c(1, 2), sum)
@@ -325,22 +361,27 @@ phi_src <- function(m, v, c, pars, i) {
 # maternal immunity ICM0. el0: infectable shares (S, D, A, U) from the previous pass.
 equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
   q <- pars; na <- pars$n_age; nh <- pars$n_het; mu <- pars$mu; r <- pars$r_age; th <- pars$th
+
   # the first value of ft, as the burn-in
   ft <- pars$ft_v[1]
   N <- outer(prop, pars$het_wt)
   births <- sum(mu * N) + r[na] * sum(N[na, ])
   inw <- rbind(births * pars$het_wt, r[-na] * N[-na, , drop = FALSE])
+
   # chance of at least one infectious bite at this Iv
   pbite <- 1 - exp(-pars$a_k * pars$wb * Iv)
+
   # results by cell
   IB <- ICA <- ID <- VC <- el <- phi <- matrix(0, na, nh)
   MI <- array(0, c(na, nh, 6, 2)); PHS <- array(0, c(na, nh, 3)); mAID <- matrix(0, na, nh); pm1 <- pm2 <- NULL
   PT <- matrix(0, na, nh); ZXa <- array(0, c(na, nh, 6)); RHS <- array(1, c(na, nh, 3))   # for severe_start()
   nb <- pars$n_nb
   rB <- 1 / (1 + pbite * pars$ub)   # P(boost allowed | bitten)
+
   # in the daily groups the newborn cohort sets the allowed share, group by group
   cB <- cohort(pars$ub, nh)
   for (i in seq_len(nb)) { rB[i, ] <- cB$allowed(); cB$add(pbite[i, ] * rB[i, ]) }
+
   # IB's daily boost; then IB group by group, each from the group below's edge value
   bst <- pbite * rB
   for (i in seq_len(na)) {
@@ -348,10 +389,12 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
                  if (i > 1) inw[i, ] * ib$If else 0)
     IB[i, ] <- im$I; ib <- im
   }
+
   # infection chance, then ICA and ID's boost chances (refined below for pT and fevers)
   h <- pars$b0 * (pars$b1 + (1 - pars$b1) / (1 + ((IB + rB) / pars$IB0)^pars$kB)) * pbite
   pbc <- 1 / (1 + h * pars$uc); rD <- 1 / (1 + h * pars$ud)   # P(boost allowed | infected)
   cC <- cohort(pars$uc, nh); cD <- cohort(pars$ud, nh)
+
   # hosts by state, and the outflow multipliers
   X <- array(0, c(na, nh, 6)); mq <- array(1, c(na, nh, 6))
   for (i in seq_len(na)) {
@@ -364,10 +407,12 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
       # inflow from the group below: its day's map times its outflow
       InX <- r[i - 1] * (t(mq[i - 1, , ]) * st$ZX)
       f0 <- st$ZX / rep(N[i - 1, ], each = 6)   # shares after the day in the group below
+
       # the group below's results for the edge values; the if guards only ICA0 (ica exists only without
       # imm_state), and ID0 and VC0 are always kept
       if (pars$imm_state == 0) ICA0 <- ica; ID0 <- id; VC0 <- vc
     }
+
     # start from the last pass's infectable share, the group below's pT, and first-order outflow
     e <- el0[i, ]; pT <- if (i > 1) pT else 0; m6 <- matrix(1, 6, nh)
     for (outer in 1:40) {   # pT and the outflows; inside, infectable share <-> immunity (secant per node)
@@ -375,6 +420,7 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
         pbc[i, ] <- 1 / (1 + h[i, ] * pars$uc * (1 - pT) * (1 - pars$pf[i])^((1 + pars$uc) / 2))
         rD[i, ] <- 1 / (1 + h[i, ] * pars$ud * (1 - pT) * (1 - pars$pf[i])^((1 + pars$ud) / 2))
       }
+
       # the infectable share e: immunity at e, then the states, until the states' infectable share is e
       res_prev <- NULL
       for (it in 1:30) {
@@ -396,6 +442,7 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
           phi[i, ] <- phi_eff(ICA[i, ], VC[i, ], ICM0 * pars$icm_f[i] + pbc[i, ], pars, i)
           st <- solve_states(InX, h[i, ], phi[i, ], 1 - mu - r[i] * m6, ft, q, pars$pf[i])
         }
+
         # the states' infectable share less e, moved by a secant step per node
         res <- colSums(st$X[c(1, 2, 3, 5), , drop = FALSE]) / N[i, ] - e
         if (max(abs(res)) < tol) break
@@ -409,27 +456,33 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
       dps <- 0
       if (pars$imm_state == 1) {   # the ICA masses at these states, and phi by source from them
         ms <- mass_solve(st$X, st$ZX, h[i, ], phs_i, rhs_i, pbc[i, ], pars$eC, ft, pars$pf[i], q, mu, r[i], m6, th[i], i, pars, pm1)
+
         # each state's mean ICA and the cell's; the variance left within states; phi by source and rhs from them
         m <- pmax(ms$M, 0) / (st$X + 1e-300); mc <- colSums(pmax(ms$M, 0)) / N[i, ]
         Vw <- if (pars$ica_var == 1) pmax(VC[i, ] - colSums(st$X * (m - rep(mc, each = 6))^2) / N[i, ], 0) else 0 * mc
         ps <- phi_src(rbind(m[5, ], m[2, ], m[3, ]), Vw, ICM0 * pars$icm_f[i] + pbc[i, ], pars, i)
         dps <- max(abs(ps$phs - phs_i)); phs_i <- ps$phs; rhs_i <- ps$rhs; ICA[i, ] <- mc; phi[i, ] <- phs_i[1, ]
       }
+
       # mean ICA of the S, A and U hosts (the model's ICAs)
       ICAs <- if (pars$imm_state == 1) (ms$M[2, ] + ms$M[3, ] + ms$M[5, ]) / (st$X[2, ] + st$X[3, ] + st$X[5, ]) else ICA[i, ]
+
       # share of infections ending in T, with phi at the provisional boost 1 / (1 + h (uC - 1)), as the model's phi_p
       # (all strains detected here)
       ph_p <- phi_eff(pmax(ICAs, 0), VC[i, ], ICM0 * pars$icm_f[i] + 1 / (1 + h[i, ] * pars$uc), pars, i)
       Xs <- st$X
       pT_new <- ft * (ph_p * (Xs[5, ] + Xs[2, ] + Xs[3, ]) + Xs[1, ]) / colSums(Xs[c(1, 2, 3, 5), , drop = FALSE])
+
       # the outflow multipliers from the shares after the day here and in the group below
       m6_new <- if (i > 1) age_mult(st$ZX / rep(N[i, ], each = 6), f0, th[i]) else m6
+
       # settled when pT (where it is used), the multipliers and phi by source stop moving
       dch <- max(if (i > nb || pars$ica_var == 1) abs(pT_new - pT) else 0, abs(m6_new - m6), dps)
       pT <- pT_new; m6 <- m6_new
       if (dch < tol) break
     }
     el[i, ] <- e; mq[i, , ] <- t(m6)
+
     # daily groups: record the cohort's boosts; then ID at the settled infectable share
     if (i <= nb) { cC$add(h[i, ] * e * pbc[i, ]); cD$add(h[i, ] * e * rD[i, ]) }
     id <- imm_eq(pars$eD, h[i, ] * e * rD[i, ], N[i, ], r[i], mu, th[i], if (i > 1) ID0$In else 0,
@@ -444,6 +497,7 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
       ICA[i, ] <- colSums(ms$M) / N[i, ]; ID[i, ] <- colSums(md$M) / N[i, ]; mAID[i, ] <- pmax(md$M[2, ], 0) / (st$X[2, ] + 1e-300)
     }
   }
+
   # ICM0: PM times the mean ICA of the 20-21 year olds
   list(X = X, IB = IB, ICA = ICA, ID = ID, VC = VC, el = el, h = h, phi = phi, mq = mq, MI = MI, phs = PHS, mAID = mAID,
        ICM0 = pars$PM * sum(ICA * N * pars$mask20) / sum(N * pars$mask20), pT = PT, ZX = ZXa, rhs = RHS)
@@ -456,19 +510,23 @@ severe_start <- function(pars, prop, sw) {
   N <- outer(prop, pars$het_wt)
   births <- sum(mu * N) + r[na] * sum(N[na, ])
   inw <- rbind(births * pars$het_wt, r[-na] * N[-na, , drop = FALSE])
+
   # results; cV: the newborn cohort for IVA's boosts; pm: the group below's masses
   IVA <- VV <- P0 <- matrix(0, na, nh); MV <- array(0, c(na, nh, 6)); cV <- cohort(pars$uv, nh); pm <- NULL
   for (i in seq_len(na)) {
     h <- sw$h[i, ]; e <- sw$el[i, ]; pT <- sw$pT[i, ]
+
     # IVA's boost chance: the cohort in the daily groups, else the refractory rule with pT and fevers
     if (i <= pars$n_nb) { rV <- cV$allowed(); cV$add(h * e * rV) } else
       rV <- 1 / (1 + h * pars$uv * (1 - pT) * (1 - pars$pf[i])^((1 + pars$uv) / 2))
+
     # the cell's mean IVA, and its variance (boosts weighted by the Fano factor)
     iva <- imm_eq(pars$eV, h * e * rV, N[i, ], r[i], mu, th[i], if (i > 1) iva0$In else 0,
                   if (i > 1) inw[i, ] * iva0$If else 0)
     vv <- if (pars$ica_var == 1)
       imm_eq(pars$eV^2, h * e * rV * fano_f(h, pT, pars$pf[i], pars, pars$refV, pars$frcV, pars$uv), N[i, ], r[i], mu, th[i],
              if (i > 1) vv0$In else 0, if (i > 1) inw[i, ] * vv0$If else 0) else list(I = 0 * e, In = 0 * e, If = 0 * e)
+
     # never-boosted share: leaves at h bv0 (daily groups: at the infectable share), enters at 1 with the newborns
     p0 <- imm_eq(1 - h * pars$bv0[i] * (if (i <= pars$n_nb) e else 1), 0, N[i, ], r[i], mu, th[i], if (i > 1) p00$In else 0,
                  if (i > 1) inw[i, ] * p00$If else inw[1, ])
@@ -489,6 +547,7 @@ reservoir <- function(pars, sw) {
   qdet <- pars$d1 + (1 - pars$d1) / (1 + pars$fd * ((if (pars$imm_state == 1) sw$mAID else sw$ID) / pars$ID0)^pars$kD)
   cA <- pars$cU + (pars$cD - pars$cU) * qdet^pars$g1
   pos <- sw$X[, , 1:4]
+
   # each state's infectiousness, weighted by biting rate and the chance of surviving the look-back
   sum(pars$wr * pars$ps_res * (pars$cD * pos[, , 1] + cA * pos[, , 2] + pars$cU * pos[, , 3] + pars$cT * pos[, , 4]))
 }
@@ -496,6 +555,7 @@ reservoir <- function(pars, sw) {
 # Strain-count totals in every age group for the states of a sweep.
 strain_pass <- function(pars, sw, tol) {
   K <- pars$K; nl <- K; na <- pars$n_age; nh <- pars$n_het
+
   # levels and pooled strains by cell, and the pooled mean counts (starting at K + 1)
   Q <- array(0, c(na, nh, 4 * (nl + 1))); nbar <- array(K + 1, c(na, 4, nh))
   rows <- function(i) t(sw$mq[i, , rep(1:4, each = nl + 1)])   # outflow multipliers by row (D, A, U, T)
@@ -503,6 +563,7 @@ strain_pass <- function(pars, sw, tol) {
     # inflow from the group below
     Inq <- if (i == 1) matrix(0, 4 * (nl + 1), nh) else pars$r_age[i - 1] * (rows(i - 1) * ss$Zq)
     nb0 <- if (i == 1) nbar[i, , ] else ss$nbar   # start from the previous group's tail means
+
     # this group's steady strain totals
     ss <- solve_strains(Inq, sw$h[i, ] * sw$X[i, , 5], sw$h[i, ], sw$phi[i, ], 1 - pars$mu - pars$r_age[i] * rows(i),
                         pars$ft_v[1], pars, K, pars$ln, pars$mu_s, nb0, tol, pars$pf[i],
@@ -517,14 +578,17 @@ strain_pass <- function(pars, sw, tol) {
 equilibrium_start <- function(pars, prop, p_del) {
   na <- pars$n_age; nh <- pars$n_het; K <- pars$K; nl <- K
   pars$pf <- pars$pf * pars$ft_v[1]   # below, pf is the daily chance a fever moves a D or A host to T: treatment sought (ft)
+
   # infectious mosquitoes at steady state for a reservoir Rtot
   Iv_out <- function(Rtot) {
     foi <- pars$a_k * Rtot
     pars$surv0 * foi * pars$mv0 / (foi + pars$mu0)
   }
+
   # start with everyone infectable and no maternal immunity
   el <- matrix(1, na, nh); ICM0 <- 0
   x <- log(0.006762714 * max(pars$mv0 - 0.5143586, 0.01) / 0.4463357)   # the IBM's starting Iv
+
   # the secant's first slope, and the inner tolerance, which tightens as the outer error falls
   slope <- -1; x_prev <- NULL; tol <- 1e-4
   for (it in 1:60) {   # secant on log Iv, with the other unknowns updated alongside
@@ -534,6 +598,7 @@ equilibrium_start <- function(pars, prop, p_del) {
     Fx <- log(max(Iv_out(Rtot), 1e-300)) - x
     moved <- abs(sw$ICM0 / max(ICM0, 1) - 1)
     el <- sw$el; ICM0 <- sw$ICM0
+
     # done when Iv and maternal immunity have settled at the tightest inner tolerance
     if (abs(Fx) < 1e-8 && moved < 1e-8 && tol <= 1e-9) break
     if (!is.null(x_prev) && abs(x - x_prev) > 1e-5) slope <- (Fx - F_prev) / (x - x_prev)
@@ -542,8 +607,10 @@ equilibrium_start <- function(pars, prop, p_del) {
     tol <- max(1e-9, min(tol, 1e-2 * abs(Fx), 1e-2 * moved))   # inner tolerances follow the outer error
   }
   if (it == 60) warning("equilibrium start did not converge (log Iv error ", signif(Fx, 2), ")")
+
   # severe immunity, from the settled sweep
   sv <- severe_start(pars, prop, sw)
+
   ## strain classes: each strain deleted independently with probability p_del
   Q <- strain_pass(pars, sw, 1e-10)$Q; p <- p_del
   a0 <- b0 <- bD0 <- array(0, c(na, nh, nl, 4)); An0 <- Bn0 <- array(0, c(na, nh, 4))
@@ -556,6 +623,7 @@ equilibrium_start <- function(pars, prop, p_del) {
       b0[, , n, l] <- tot[, , n] * (1 - p^n)
       bD0[, , n, l] <- tot[, , n] * n * (p - p^n)
     }
+
     # pooled hosts and strains
     tm <- tot[, , nl]; ts <- Q[, , l * (nl + 1)]
     if (pars$tail_nb == 0) {
@@ -569,21 +637,26 @@ equilibrium_start <- function(pars, prop, p_del) {
       aT <- tm * pk * p^K * (1 - t)^-rs
       An0[, , l] <- tm * pk * p^K * (K * (1 - t)^-rs + rs * t * (1 - t)^(-rs - 1))
     }
+
     # b: the rest; b's deleted strains: p of all the pooled strains, less a's
     a0[, , nl, l] <- aT; b0[, , nl, l] <- tm - aT
     Bn0[, , l] <- ts - An0[, , l]; bD0[, , nl, l] <- p * ts - An0[, , l]
   }
+
   # each cell to its exact population: with second-order ageing the cell totals hold only to the
   # solver's tolerance
   S0 <- sw$X[, , 5]; P0 <- sw$X[, , 6]
   k <- outer(prop, pars$het_wt) / (S0 + P0 + apply(a0 + b0, c(1, 2), sum))
   S0 <- S0 * k; P0 <- P0 * k; a0 <- a0 * c(k); b0 <- b0 * c(k); bD0 <- bD0 * c(k); An0 <- An0 * c(k); Bn0 <- Bn0 * c(k)
+
   # mosquitoes at steady state
   foi <- pars$a_k * Rtot; Sv0 <- pars$mv0 * pars$mu0 / (foi + pars$mu0); inc0 <- foi * Sv0
+
   # immunity by state: the sweep's masses (imm_state), else each state at its cell's mean
   cnt <- array(c(apply(a0[, , , 1:4, drop = FALSE] + b0[, , , 1:4, drop = FALSE], c(1, 2, 4), sum), S0, P0), c(na, nh, 6))
   MI_0 <- if (pars$imm_state == 1) array(c(sw$MI, sv$MV), c(na, nh, 6, 3)) * c(k) else
     array(c(cnt * c(sw$ICA), cnt * c(sw$ID), cnt * c(sv$IVA)), c(na, nh, 6, 3))
+
   # the start state under the model's initial-condition names; the deleted reservoir is p of the total
   list(S0 = S0, P0 = P0, IB_0 = sw$IB, ICA_0 = sw$ICA, ID_0 = sw$ID, VC_0 = sw$VC, IVA_0 = sv$IVA, VV_0 = sv$VV, p0_0 = sv$P0, MI_0 = MI_0,
        a0 = a0, b0_ = b0, bD0 = bD0, An0 = An0, Bn0 = Bn0,
