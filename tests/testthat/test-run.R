@@ -17,7 +17,7 @@ test_that("the generator is what the run uses", {
 })
 
 test_that("the start state is flat without selection, with fevers off and on and for both ibm versions", {
-  for (args in list(list(), list(nmf = TRUE), list(ibm_version = "0.2.3"), list(init_freq = 0.5))) {
+  for (args in list(list(), list(nmf = TRUE), list(init_freq = 0.5))) {
     o <- do.call(run_small, c(list(2 * 365), args))
     for (v in c("pfpr_210", "pcr_210", "pcr_all", "prev_all", "inc_all", "sev_all", "dth_all", "eir_adult")) {
       expect_lt(max_rel_change(o[[v]]), 1e-6)
@@ -32,7 +32,7 @@ test_that("the population is conserved in every kind of run", {
     run_small(2 * 365, nmf = TRUE, rdt_det = 0),
     run_small(2 * 365, rdt_det = 0, switch_threshold = 0.03, switch_delay = 0.5),
     run_small(2 * 365, tt = c(0, 100), ft = c(0.4, 0.8), rdt_det = c(1, 0)),
-    run_small(2 * 365, ibm_version = "0.2.3", rdt_det = 0))
+    run_small(2 * 365, rdt_det = 0))
   for (o in runs) {
     expect_equal(o$N_tot, rep(1, nrow(o)), tolerance = 1e-10)
     expect_equal(unname(rowSums(o[c("S_tot", "D_tot", "A_tot", "U_tot", "T_tot", "P_tot")])), o$N_tot, tolerance = 1e-10)
@@ -85,10 +85,3 @@ test_that("a burn-in is returned and is run before time 0", {
   expect_equal(first$mono_win[1], 0)
 })
 
-test_that("two ibm versions both run and differ", {
-  a <- run_small(365, ibm_version = "0.2.2")
-  b <- run_small(365, ibm_version = "0.2.3")
-  expect_true(all(is.finite(as.matrix(b))))
-  expect_false(isTRUE(all.equal(a$inc_u5, b$inc_u5, tolerance = 1e-12)))
-  expect_false(isTRUE(all.equal(a$sev_all, b$sev_all, tolerance = 1e-12)))
-})

@@ -95,16 +95,16 @@ p1_closure <- function(n, d, tb = p1_table()) {
 
 #' Annual seasonal profile from Fourier terms
 #'
-#' The daily profile of mosquito emergence over a year, built from the Fourier terms of rainfall as hrp2malaRia's
+#' The daily profile of mosquito emergence over a year, built from the Fourier terms of rainfall as `hrp2malaRia`'s
 #' `seasonality()` builds it: the terms are summed over the 365 days of the year, normalised to a mean of 1 and floored
 #' at 0.001. Give the result to [hrp2march_parameters()] as `season`.
 #'
 #' @param ss the 7 Fourier terms of rainfall: the intercept, then the cosine and sine terms of the first, second and
-#'   third harmonics (in the order `a0, a1, b1, a2, b2, a3, b3`: hrp2malaRia's `ss`, and the `seasonal_a0` ...
+#'   third harmonics (in the order `a0, a1, b1, a2, b2, a3, b3`: `hrp2malaRia`'s `ss`, and the `seasonal_a0` ...
 #'   `seasonal_b3` rows of its `DRC` data).
 #' @return 365 daily multipliers of mosquito emergence for the days of the year 1-365.
 #' @examples
-#' # Haut-Katanga's terms from hrp2malaRia's DRC data
+#' # Haut-Katanga's terms from `hrp2malaRia`'s DRC data
 #' ss <- c(0.2854, 0.3200, 0.0413, 0.0058, 0.0118, -0.0318, -0.0276)
 #' season <- seasonality_profile(ss)
 #' range(season)
@@ -121,55 +121,49 @@ seasonality_profile <- function(ss) {
 
 #' Build the parameters of one run
 #'
-#' Sets up the age and biting-heterogeneity grid, the strain layer, hrp2malaRia's human and mosquito constants, the
+#' Sets up the age and biting-heterogeneity grid, the strain layer, `hrp2malaRia`'s human and mosquito constants, the
 #' diagnostics, and the start state. The start is the model's equilibrium without seasonality, with every strain
 #' detected and full adherence (as the burn-in of the reference runs), and with deleted strains at `init_freq`. The
 #' result goes to [hrp2march_run()].
 #'
 #' @details
-#' Solving the start state is the slow part of a scenario: tens of seconds at the default grid (`K = 5`, `n_age = 120`,
+#' Solving the start state is the slow part of a scenario: tens of seconds at the default grid (`K = 8`, `n_age = 120`,
 #' `n_het = 5`) and a couple of seconds for a small one such as `n_age = 12, n_het = 2, K = 3`. The start depends on `EIR`,
 #' the first value of `ft`, `init_freq`, `nmf` and the grid and closure settings. It does not depend on `rdt_det`,
 #' `rdt_nonadherence`, `microscopy_use`, `fitness`, the switch or `season`, so those elements of the returned list
 #' (`rdt_v`, `nad_v`, `mic_v`, `fitness`, `sw_*`, `seas`) can be changed afterwards to rerun the same start under other
 #' diagnostics.
 #'
-#' @param EIR hrp2malaRia's `EIR` input, per year: it sets the mosquito density by hrp2malaRia's formula. The realised
-#'   EIR is an output (`eir_adult` matches hrp2malaRia's `S.dEIR` x 365). With seasonality the density is kept and
-#'   emergence varies around it, as in hrp2malaRia, so the realised annual EIR shifts.
+#' @param EIR `hrp2malaRia`'s `EIR` input, per year: it sets the mosquito density by `hrp2malaRia`'s formula. The realised
+#'   EIR is an output (`eir_adult` matches `hrp2malaRia`'s `S.dEIR` x 365). With seasonality the density is kept and
+#'   emergence varies around it, as in `hrp2malaRia`, so the realised annual EIR shifts.
 #' @param K strain-count cap (at least 3): levels hold 1 to K - 1 strains, and a tail holds K or more. The cost grows
 #'   linearly in K.
 #' @param n_age number of age groups after the first d.E (12) days of life, which have a group each, so the grid has
 #'   `n_age + 12` groups. The default is accurate; `n_age = 12` is a coarse grid for quick checks.
 #' @param n_het number of biting-heterogeneity classes (Gauss-Hermite nodes of the log-normal).
-#' @param max_age oldest age in years, hrp2malaRia's `max.age`.
+#' @param max_age oldest age in years, `hrp2malaRia`'s `max.age`.
 #' @param ft,rdt_det,rdt_nonadherence,microscopy_use the diagnostics: the share of fevers for which treatment is
 #'   sought, the chance an RDT detects a host with only deleted strains, the share of non-adherence to a negative test
 #'   (treated anyway), and the share of cases tested by microscopy. Each is a single value, or a vector of values at the
-#'   knot times `tt` (days). A value holds from its knot time, that is from day `tt + 1`, so hrp2malaRia's value for
+#'   knot times `tt` (days). A value holds from its knot time, that is from day `tt + 1`, so `hrp2malaRia`'s value for
 #'   day d of a run is the knot at time d - 1.
 #' @param tt knot times in days, the first 0 and increasing, for time-varying `ft`, `rdt_det`, `rdt_nonadherence` and
 #'   `microscopy_use`.
-#' @param switch_threshold,switch_delay,switch_microscopy_use hrp2malaRia's threshold switch. Once the share of the last
+#' @param switch_threshold,switch_delay,switch_microscopy_use `hrp2malaRia`'s threshold switch. Once the share of the last
 #'   365 days' clinical cases that carry only deleted strains exceeds `switch_threshold` (`NA`: no switch), microscopy
 #'   use becomes `switch_microscopy_use` after `switch_delay` years. The window must hold a full 365 days, so the
 #'   switch cannot trigger before day 366.
 #' @param season `NULL` for no seasonality, or 365 daily multipliers of mosquito emergence for the days of the year 1-365,
 #'   for example from [seasonality_profile()].
-#' @param season_t0 hrp2malaRia's global time (days) at the twin's time 0, which sets the day of the year the run starts
+#' @param season_t0 `hrp2malaRia`'s global time (days) at the twin's time 0, which sets the day of the year the run starts
 #'   on: its time at seeding for the reference runs' staging (burn-in, then continuation), 0 for a fresh run.
-#' @param fitness relative fitness of deleted strains (hrp2malaRia's `fitness`): it weights their share of the
+#' @param fitness relative fitness of deleted strains (`hrp2malaRia`'s `fitness`): it weights their share of the
 #'   reservoir when a new infection's strain is drawn.
 #' @param init_freq deleted share of strains at the start, assigned to strains independently.
-#' @param nmf include non-malarial fevers (hrp2malaRia's `include.nmf`).
-#' @param fever_age_breaks,annual_nmf,nmf_multiplier hrp2malaRia's `fever.age.breaks` (years), `annual.nmf.per.age.bracket`
+#' @param nmf include non-malarial fevers (`hrp2malaRia`'s `include.nmf`).
+#' @param fever_age_breaks,annual_nmf,nmf_multiplier `hrp2malaRia`'s `fever.age.breaks` (years), `annual.nmf.per.age.bracket`
 #'   (fevers per person per year, for each of which treatment is sought with probability `ft`) and `nmf.multiplier`.
-#' @param ibm_version the hrp2malaRia behaviour to follow, `"0.2.2"` (the default) or `"0.2.3"`. Version 0.2.3 fixes
-#'   these: newborns are bitten at their own rate, not their predecessor's, for their first d.E (12) days; hosts who
-#'   died within the d.gam - 1 days the reservoir looks back no longer count in it (0.2.2 counts them, and A hosts with a
-#'   newborn's immunity, so fully infectious); a new infection's strain is drawn from the reservoir d.E + delay.mos days
-#'   earlier, not delay.mos; under-5 cases, severe cases and deaths count ages below 5 years, as their denominator does
-#'   (0.2.2: up to 5 years and a day); the top fever age band is open ended.
 #' @param ica_var carry the within-cell variance of clinical immunity (a boost renewal process) and take the clinical
 #'   probability phi as its mean over a log-normal with that variance, and the same for severe immunity, with severe
 #'   probability theta over an atom at zero (the never-boosted share) plus a gamma for the rest. `FALSE`: phi and theta
@@ -198,7 +192,7 @@ seasonality_profile <- function(ss) {
 #' pars <- hrp2march_parameters(EIR = 20, tt = c(0, 365), ft = c(0.4, 0.6),
 #'                              n_age = 12, n_het = 2, K = 3)
 #' @export
-hrp2march_parameters <- function(EIR = 20, K = 5, n_age = 120, n_het = 5, max_age = 100,
+hrp2march_parameters <- function(EIR = 20, K = 8, n_age = 120, n_het = 5, max_age = 100,
                                  ft = 0.4, rdt_det = 1, rdt_nonadherence = 0, microscopy_use = 0,
                                  tt = 0, switch_threshold = NA, switch_delay = 0, switch_microscopy_use = 1,
                                  season = NULL, season_t0 = 0,
@@ -206,10 +200,9 @@ hrp2march_parameters <- function(EIR = 20, K = 5, n_age = 120, n_het = 5, max_ag
                                  fever_age_breaks = c(-0.1, 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 20, 25, 30, 101),
                                  annual_nmf = c(2.235, 1.841, 1.503, 1.175, 0.928, 0.67, 0.486, 0.512, 0.475,
                                                 0.429, 0.652, 0.747, 0.804, 0.789),
-                                 nmf_multiplier = 1, ibm_version = "0.2.2",
+                                 nmf_multiplier = 1,
                                  ica_var = TRUE, imm_state = TRUE, n_q = 9, tail_r = 1) {
-  stopifnot(K >= 3, ibm_version %in% c("0.2.2", "0.2.3"), length(tail_r) %in% c(1, 4), all(tail_r > 0))
-  v23 <- ibm_version == "0.2.3"; newborn_bite_lag <- !v23
+  stopifnot(K >= 3, length(tail_r) %in% c(1, 4), all(tail_r > 0))
   p <- ibm_defaults()
   ## grid and demography: a group per day for the first d.E days of life (everyone moves on daily),
   ## then age_edges() from there
@@ -230,20 +223,11 @@ hrp2march_parameters <- function(EIR = 20, K = 5, n_age = 120, n_het = 5, max_ag
   pie_a <- psi / sum(prop * psi)
   gq <- malariaEquilibrium::gq_normal(n_het)
   zeta <- exp(gq$nodes * sqrt(p$zeta_sd) - p$zeta_sd / 2)
-  ## Relative biting rate wb, and reservoir weight wr. With newborn_bite_lag a newborn is bitten at its
-  ## predecessor's rate for d.E days, so in the daily groups the het index is the predecessor's class: the
-  ## age factor of the dead (age-weighted by deaths) times their zeta, as one log-normal with those two
-  ## moments on the same nodes. Its own (independent) zeta averages to sum(het_wt * zeta) in the reservoir.
-  dth <- mu * prop; dth[n_age] <- dth[n_age] + r_age[n_age] * prop[n_age]
-  m1 <- sum(dth * pie_a) / sum(dth); s2 <- log(sum(dth * pie_a^2) / sum(dth) / m1^2) + p$zeta_sd
-  nb <- seq_len(n_nb)
+  ## relative biting rate wb, and the same as weight in the reservoir wr: each host's age factor times its zeta
   wb <- wr <- outer(pie_a, zeta)
-  wb[nb, ] <- rep(exp(log(m1) - s2 / 2 + sqrt(s2) * gq$nodes), each = n_nb)
-  wr[nb, ] <- pie_a[nb] * sum(gq$weights * zeta)
-  if (!newborn_bite_lag) wb <- wr <- outer(pie_a, zeta)
   # daily fever probability by age band, averaged over each group's ages
   fb <- fever_age_breaks * 365
-  if (v23) fb[length(fb)] <- Inf   # open-ended top band
+  fb[length(fb)] <- Inf   # the top band is open ended
   pf <- if (nmf) vapply(seq_len(n_age), function(i)
     sum(overlap(lo[i], hi[i], fb[-length(fb)], fb[-1]) * -expm1(-nmf_multiplier * annual_nmf / 365)), 0) else rep(0, n_age)
   pd_res <- 1 - (1 - mu - c(rep(0, n_age - 1), r_age[n_age]))^(p$delay_gam - 1)   # P(death within d.gam - 1 days)
@@ -269,7 +253,7 @@ hrp2march_parameters <- function(EIR = 20, K = 5, n_age = 120, n_het = 5, max_ag
   pars <- list(
     n_age = n_age, n_het = n_het, K = K, n_lev = nl, n_z = tb$n_z, n_v = tb$n_v,
     n_lag = p$d_E - 1, lag_g = p$delay_gam - 1, d_mos = p$delay_mos,
-    n_res = p$delay_gam + p$delay_mos - 1 + if (v23) p$d_E else 0, n_tt = length(tt), n_nb = n_nb, i_mix = if (newborn_bite_lag) n_nb + 1 else 0,
+    n_res = p$delay_gam + p$delay_mos + p$d_E - 1, n_tt = length(tt), n_nb = n_nb,
     r_age = r_age, th = th, wb = wb, wr = wr,
     fd = 1 - (1 - p$fD0) / (1 + ((lo + hi) / 2 / p$aD)^p$gD),
     icm_f = p$d_CM / w * (exp(-lo / p$d_CM) - exp(-hi / p$d_CM)),
@@ -285,12 +269,11 @@ hrp2march_parameters <- function(EIR = 20, K = 5, n_age = 120, n_het = 5, max_ag
     bv0 = ifelse(seq_len(n_age) <= n_nb, (1 - (p$uV - 1 - floor(p$uV - 1))) * (seq_len(n_age) > floor(p$uV - 1)) +
                    (p$uV - 1 - floor(p$uV - 1)) * (seq_len(n_age) > floor(p$uV - 1) + 1), 1),
     sev_rr = 0.58, sev_sc = (0.8 * 0.065 + 0.2 * 0.60) / 0.8 / (0.1 * 0.58 + 0.9),
-    # P(death within delay.gam - 1 days): the IBM counts these A hosts' infectiousness with a newborn's immunity
-    pd_A = if (v23) rep(0, n_age) else pd_res,
-    ps_res = if (v23) 1 - pd_res else rep(1, n_age),   # 0.2.3: those who die meanwhile count for nothing
-    # the IBM's age windows in whole days: cases to 5 years and a day, 2-10 and adults strictly above
+    # the reservoir looks d.gam days back, and hosts who die within d.gam - 1 days count for nothing in it
+    ps_res = 1 - pd_res,
+    # the IBM's age windows in whole days: under 5 below 5 years, 2-10 and adults strictly above
     mask20 = overlap(lo, hi, 20 * 365, 21 * 365), w_u5 = overlap(lo, hi, 0, 5 * 365),
-    w_u5c = overlap(lo, hi, 0, 5 * 365 + if (v23) 0 else 1), w_210 = overlap(lo, hi, 2 * 365 + 1, 10 * 365),
+    w_210 = overlap(lo, hi, 2 * 365 + 1, 10 * 365),
     w_ad = overlap(lo, hi, 18 * 365 + 1, max_age * 365),
     het_wt = gq$weights, mu = mu,
     # a single strain is never lost (ln = 0 at n = 1)

@@ -33,20 +33,15 @@ test_that("scalar inputs become a single knot, vectors one value per knot", {
   expect_equal(small_pars(rdt_det = 0, switch_threshold = 0.05)$sw_on, 1L)
 })
 
-test_that("ibm_version sets the behaviours hrp2malaRia 0.2.3 fixes", {
-  v22 <- small_pars(ibm_version = "0.2.2"); v23 <- small_pars(ibm_version = "0.2.3")
-  expect_equal(v22$i_mix, 13)                   # newborns take their own class after the daily groups
-  expect_equal(v23$i_mix, 0)
-  expect_equal(v23$n_res, v22$n_res + 12)       # the strain draw looks back d.E days further
-  expect_true(all(v23$pd_A == 0))
-  expect_true(any(v22$pd_A > 0))
-  expect_equal(v23$w_u5c, v23$w_u5)             # under-5 cases count the same ages as the denominator
-  expect_false(isTRUE(all.equal(v22$w_u5c, v22$w_u5)))
+test_that("the parameters follow hrp2malaRia 0.2.3", {
+  p <- small_pars()
+  expect_equal(p$n_res, 12 + 10 + 12 - 1)          # strains drawn from the reservoir d.gam + delay.mos + d.E days back
+  expect_true(all(p$ps_res < 1 & p$ps_res > 0.99))  # the recently dead count for nothing in the reservoir
+  expect_null(p$i_mix); expect_null(p$pd_A); expect_null(p$w_u5c)
 })
 
 test_that("bad input is rejected", {
   expect_error(hrp2march_parameters(K = 2))
-  expect_error(hrp2march_parameters(ibm_version = "0.1.0"))
   expect_error(hrp2march_parameters(tail_r = c(1, 2)))              # one value or one for each of 4 states
   expect_error(hrp2march_parameters(tail_r = -1))
   expect_error(hrp2march_parameters(tt = c(1, 10)))                 # knots start at 0

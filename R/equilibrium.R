@@ -7,8 +7,6 @@
 # column scaling: column c of M times v[c]
 cs <- function(M, v) M * rep(v, each = nrow(M))
 
-# inflow from age group i - 1 (columns are het nodes): at i_mix it is pooled and shared out by het_wt
-inflow <- function(M, i, pars) if (i == pars$i_mix) outer(rowSums(M), pars$het_wt) else M
 
 # coefficient matrix C (rows x nc per het block) times U1 (nc x nh), block by block
 ev <- function(C, U1) {
@@ -228,8 +226,7 @@ mass_solve <- function(X, ZX, h, phs, rhs, b, e, ft, pf, q, mu, r, mq, th, i, pa
                 rhs[, rep(seq_len(nh), 7), drop = FALSE], rp(b), e, ft, pf, q)
   B <- Y[, seq_len(nh), drop = FALSE]
   A <- array(Y[, -seq_len(nh)] - B[, rep(seq_len(nh), 6)], c(6, nh, 6))   # A[row, node, column]
-  infl <- if (is.null(prev)) 0 * X else if (i == pars$i_mix) prev$r * outer(rowSums(prev$W), pars$het_wt) else
-    prev$r * prev$mq * prev$ZX * prev$mWf
+  infl <- if (is.null(prev)) 0 * X else prev$r * prev$mq * prev$ZX * prev$mWf
   mWb <- if (is.null(prev)) 0 * X else prev$mW
   lim <- matrix(FALSE, 6, nh)
   for (pass in 1:3) {
@@ -290,11 +287,9 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
   cB <- cohort(pars$ub, nh)
   for (i in seq_len(nb)) { rB[i, ] <- cB$allowed(); cB$add(pbite[i, ] * rB[i, ]) }
   bst <- pbite * rB
-  # immunity carried into group i (per head); at i_mix the mean over the het nodes below
-  carry <- function(x, i) if (i == pars$i_mix) rep(sum(pars$het_wt * x), nh) else x
   for (i in seq_len(na)) {
     im <- imm_eq(pars$eB, bst[i, ], N[i, ], r[i], mu, th[i], if (i > 1) ib$In else 0,
-                 if (i > 1) inw[i, ] * carry(ib$If, i) else 0)
+                 if (i > 1) inw[i, ] * ib$If else 0)
     IB[i, ] <- im$I; ib <- im
   }
   h <- pars$b0 * (pars$b1 + (1 - pars$b1) / (1 + ((IB + rB) / pars$IB0)^pars$kB)) * pbite
@@ -306,7 +301,7 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
     if (i == 1) {
       InX <- rbind(0, 0, 0, 0, births * pars$het_wt, 0); f0 <- NULL
     } else {
-      InX <- r[i - 1] * inflow(t(mq[i - 1, , ]) * st$ZX, i, pars)
+      InX <- r[i - 1] * (t(mq[i - 1, , ]) * st$ZX)
       f0 <- st$ZX / rep(N[i - 1, ], each = 6)   # shares after the day in the group below
       if (pars$imm_state == 0) ICA0 <- ica; ID0 <- id; VC0 <- vc
     }
@@ -320,12 +315,12 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
       for (it in 1:30) {
         if (pars$imm_state == 0) {
           ica <- imm_eq(pars$eC, h[i, ] * e * pbc[i, ], N[i, ], r[i], mu, th[i], if (i > 1) ICA0$In else 0,
-                        if (i > 1) inw[i, ] * carry(ICA0$If, i) else 0)
+                        if (i > 1) inw[i, ] * ICA0$If else 0)
           ICA[i, ] <- ica$I
         }
         vc <- if (pars$ica_var == 1)
           imm_eq(pars$eC^2, h[i, ] * e * pbc[i, ] * fano_f(h[i, ], pT, pars$pf[i], pars), N[i, ], r[i], mu, th[i],
-                 if (i > 1) VC0$In else 0, if (i > 1) inw[i, ] * carry(VC0$If, i) else 0) else list(I = 0 * e, In = 0 * e, If = 0 * e)
+                 if (i > 1) VC0$In else 0, if (i > 1) inw[i, ] * VC0$If else 0) else list(I = 0 * e, In = 0 * e, If = 0 * e)
         VC[i, ] <- vc$I
         if (pars$imm_state == 1) {   # phi by source held at the outer iteration's value (masses below)
           if (!exists("phs_i", inherits = FALSE)) { phs_i <- matrix(pars$phi0, 3, nh); rhs_i <- 1 + 0 * phs_i }
@@ -364,7 +359,7 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
     el[i, ] <- e; mq[i, , ] <- t(m6)
     if (i <= nb) { cC$add(h[i, ] * e * pbc[i, ]); cD$add(h[i, ] * e * rD[i, ]) }
     id <- imm_eq(pars$eD, h[i, ] * e * rD[i, ], N[i, ], r[i], mu, th[i], if (i > 1) ID0$In else 0,
-                 if (i > 1) inw[i, ] * carry(ID0$If, i) else 0)
+                 if (i > 1) inw[i, ] * ID0$If else 0)
     ID[i, ] <- id$I
     X[i, , ] <- t(st$X); PT[i, ] <- pT; ZXa[i, , ] <- t(st$ZX)
     if (pars$imm_state == 1) {   # the ICA masses at the converged states, then ID's (no selection, boost rD)
@@ -386,20 +381,19 @@ severe_start <- function(pars, prop, sw) {
   N <- outer(prop, pars$het_wt)
   births <- sum(mu * N) + r[na] * sum(N[na, ])
   inw <- rbind(births * pars$het_wt, r[-na] * N[-na, , drop = FALSE])
-  carry <- function(x, i) if (i == pars$i_mix) rep(sum(pars$het_wt * x), nh) else x
   IVA <- VV <- P0 <- matrix(0, na, nh); MV <- array(0, c(na, nh, 6)); cV <- cohort(pars$uv, nh); pm <- NULL
   for (i in seq_len(na)) {
     h <- sw$h[i, ]; e <- sw$el[i, ]; pT <- sw$pT[i, ]
     if (i <= pars$n_nb) { rV <- cV$allowed(); cV$add(h * e * rV) } else
       rV <- 1 / (1 + h * pars$uv * (1 - pT) * (1 - pars$pf[i])^((1 + pars$uv) / 2))
     iva <- imm_eq(pars$eV, h * e * rV, N[i, ], r[i], mu, th[i], if (i > 1) iva0$In else 0,
-                  if (i > 1) inw[i, ] * carry(iva0$If, i) else 0)
+                  if (i > 1) inw[i, ] * iva0$If else 0)
     vv <- if (pars$ica_var == 1)
       imm_eq(pars$eV^2, h * e * rV * fano_f(h, pT, pars$pf[i], pars, pars$refV, pars$frcV, pars$uv), N[i, ], r[i], mu, th[i],
-             if (i > 1) vv0$In else 0, if (i > 1) inw[i, ] * carry(vv0$If, i) else 0) else list(I = 0 * e, In = 0 * e, If = 0 * e)
+             if (i > 1) vv0$In else 0, if (i > 1) inw[i, ] * vv0$If else 0) else list(I = 0 * e, In = 0 * e, If = 0 * e)
     # never-boosted share: leaves at h bv0 (daily groups: at the infectable share), enters at 1 with the newborns
     p0 <- imm_eq(1 - h * pars$bv0[i] * (if (i <= pars$n_nb) e else 1), 0, N[i, ], r[i], mu, th[i], if (i > 1) p00$In else 0,
-                 if (i > 1) inw[i, ] * carry(p00$If, i) else inw[1, ])
+                 if (i > 1) inw[i, ] * p00$If else inw[1, ])
     IVA[i, ] <- iva$I; VV[i, ] <- vv$I; P0[i, ] <- p0$I; iva0 <- iva; vv0 <- vv; p00 <- p0
     if (pars$imm_state == 1) {
       pm <- mass_solve(t(sw$X[i, , ]), t(sw$ZX[i, , ]), h, t(sw$phs[i, , ]), t(sw$rhs[i, , ]), rV, pars$eV, pars$ft_v[1],
@@ -414,7 +408,6 @@ severe_start <- function(pars, prop, sw) {
 reservoir <- function(pars, sw) {
   qdet <- pars$d1 + (1 - pars$d1) / (1 + pars$fd * ((if (pars$imm_state == 1) sw$mAID else sw$ID) / pars$ID0)^pars$kD)
   cA <- pars$cU + (pars$cD - pars$cU) * qdet^pars$g1
-  cA <- cA + (pars$cD - cA) * pars$pd_A
   pos <- sw$X[, , 1:4]
   sum(pars$wr * pars$ps_res * (pars$cD * pos[, , 1] + cA * pos[, , 2] + pars$cU * pos[, , 3] + pars$cT * pos[, , 4]))
 }
@@ -425,7 +418,7 @@ strain_pass <- function(pars, sw, tol) {
   Q <- array(0, c(na, nh, 4 * (nl + 1))); nbar <- array(K + 1, c(na, 4, nh))
   rows <- function(i) t(sw$mq[i, , rep(1:4, each = nl + 1)])   # outflow multipliers by row (D, A, U, T)
   for (i in seq_len(na)) {
-    Inq <- if (i == 1) matrix(0, 4 * (nl + 1), nh) else pars$r_age[i - 1] * inflow(rows(i - 1) * ss$Zq, i, pars)
+    Inq <- if (i == 1) matrix(0, 4 * (nl + 1), nh) else pars$r_age[i - 1] * (rows(i - 1) * ss$Zq)
     nb0 <- if (i == 1) nbar[i, , ] else ss$nbar   # start from the previous group's tail means
     ss <- solve_strains(Inq, sw$h[i, ] * sw$X[i, , 5], sw$h[i, ], sw$phi[i, ], 1 - pars$mu - pars$r_age[i] * rows(i),
                         pars$ft_v[1], pars, K, pars$ln, pars$mu_s, nb0, tol, pars$pf[i],

@@ -19,7 +19,7 @@ restart).}
 
 \item{burn_years}{years to run first, before time 0, as the reference runs' burn-in: every strain detected, full
 adherence, no microscopy, fitness 1, no switch, and \code{ft} at its first value. The run then continues from that
-state with \code{pars}, with the switch window emptied (as hrp2malaRia does at seeding). Use it for a seasonal start,
+state with \code{pars}, with the switch window emptied (as \code{hrp2malaRia} does at seeding). Use it for a seasonal start,
 where the burn-in settles the model into its yearly cycle.}
 }
 \value{
@@ -40,7 +40,7 @@ A list with
    \code{sev_all}, \code{sev_u5} \tab severe cases per person per day \cr
    \code{dth_all}, \code{dth_u5} \tab deaths per person per day \cr
    \code{eir_yr} \tab annual EIR of the population \cr
-   \code{eir_adult} \tab annual EIR of over-18s, as hrp2malaRia's \code{S.dEIR} x 365 (at most one bite a day) \cr
+   \code{eir_adult} \tab annual EIR of over-18s, as \code{hrp2malaRia}'s \code{S.dEIR} x 365 (at most one bite a day) \cr
    \code{eir_expected} \tab expected infectious bites per over-18 per year \cr
    \code{S_tot}, \code{D_tot}, \code{A_tot}, \code{U_tot}, \code{T_tot}, \code{P_tot}, \code{N_tot} \tab share of the population susceptible, clinically diseased, asymptomatic, subpatent, treated, in prophylaxis, and the population total (1) \cr
    \code{mstr_D}, \code{mstr_A}, \code{mstr_U}, \code{mstr_T} \tab mean strains per host in each infected state \cr

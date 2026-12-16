@@ -1,6 +1,6 @@
 #' The compiled model
 #'
-#' The odin2 generator of the twin, compiled when the package is installed from `inst/odin/hrp2march_generator.R`.
+#' The `odin2` generator of the twin, compiled when the package is installed from `inst/odin/hrp2march_generator.R`.
 #' [hrp2march_run()] uses it. It can also be given to [dust2::dust_system_create()] with the output of
 #' [hrp2march_parameters()], to work with the system directly (for example to set the state or read a different set
 #' of variables).
@@ -36,7 +36,7 @@ output_names <- c("freq_strain", "freq_res", "freq_inoc", "prev_all", "prev_u5",
 #' @param every save the outputs every this many days (from day `every`).
 #' @param burn_years years to run first, before time 0, as the reference runs' burn-in: every strain detected, full
 #'   adherence, no microscopy, fitness 1, no switch, and `ft` at its first value. The run then continues from that
-#'   state with `pars`, with the switch window emptied (as hrp2malaRia does at seeding). Use it for a seasonal start,
+#'   state with `pars`, with the switch window emptied (as `hrp2malaRia` does at seeding). Use it for a seasonal start,
 #'   where the burn-in settles the model into its yearly cycle.
 #' @return A list with
 #'   * `out`: a data frame with one row per saved day, the column `day` and the outputs in the table below;
@@ -55,7 +55,7 @@ output_names <- c("freq_strain", "freq_res", "freq_inoc", "prev_all", "prev_u5",
 #'   | `sev_all`, `sev_u5` | severe cases per person per day |
 #'   | `dth_all`, `dth_u5` | deaths per person per day |
 #'   | `eir_yr` | annual EIR of the population |
-#'   | `eir_adult` | annual EIR of over-18s, as hrp2malaRia's `S.dEIR` x 365 (at most one bite a day) |
+#'   | `eir_adult` | annual EIR of over-18s, as `hrp2malaRia`'s `S.dEIR` x 365 (at most one bite a day) |
 #'   | `eir_expected` | expected infectious bites per over-18 per year |
 #'   | `S_tot`, `D_tot`, `A_tot`, `U_tot`, `T_tot`, `P_tot`, `N_tot` | share of the population susceptible, clinically diseased, asymptomatic, subpatent, treated, in prophylaxis, and the population total (1) |
 #'   | `mstr_D`, `mstr_A`, `mstr_U`, `mstr_T` | mean strains per host in each infected state |

@@ -9,10 +9,7 @@
 # strain added and the treatment decision), then progression of the uninfected
 # (T -> P -> S and D -> A -> U -> S can chain within a day), non-malarial fevers, strain
 # loss, ageing and death.
-# The first d.E days of life are daily age groups (i <= n_nb). The IBM's bites use each slot's
-# biting rate d.E days back, so a newborn is bitten at its predecessor's rate until then: with
-# newborn_bite_lag (ibm_version 0.2.2) the het index of these groups is the predecessor's class, and at i_mix
-# newborns take their own class (mixed by het_wt); without it i_mix = 0 and nothing is mixed.
+# The first d.E days of life are daily age groups (i <= n_nb); newborns are bitten at their own rate.
 
 tiny <- 1 / 1e300
 
@@ -29,12 +26,11 @@ d_mos <- parameter(type = "integer", constant = TRUE)   # extrinsic incubation (
 n_res <- parameter(type = "integer", constant = TRUE)   # delay.gam + delay.mos - 1: lag of the strain draw
 n_tt <- parameter(type = "integer", constant = TRUE)
 n_nb <- parameter(type = "integer", constant = TRUE)   # daily age groups: the first d.E days of life
-i_mix <- parameter(type = "integer", constant = TRUE)  # group where newborns take their own class (0: none)
 
 ## ---- grid, demography, heterogeneity ----
-r_age <- parameter(); th <- parameter(); fd <- parameter(); icm_f <- parameter(); pd_A <- parameter(); ps_res <- parameter()
-mask20 <- parameter(); w_u5 <- parameter(); w_u5c <- parameter(); w_210 <- parameter(); w_ad <- parameter()
-dim(r_age, th, fd, icm_f, pd_A, ps_res, mask20, w_u5, w_u5c, w_210, w_ad) <- n_age
+r_age <- parameter(); th <- parameter(); fd <- parameter(); icm_f <- parameter(); ps_res <- parameter()
+mask20 <- parameter(); w_u5 <- parameter(); w_210 <- parameter(); w_ad <- parameter()
+dim(r_age, th, fd, icm_f, ps_res, mask20, w_u5, w_210, w_ad) <- n_age
 het_wt <- parameter()
 dim(het_wt) <- n_het
 wb <- parameter(); wr <- parameter()   # relative biting rate: for bites, and as weight in the reservoir
@@ -103,7 +99,7 @@ mic <- if (trig_now > 0 && time + 1 >= trig_now + sw_del) sw_mic else mic_in
 qd <- 1 - (1 - rdt) * (1 - nad) * (1 - mic)   # P(treated | deletion-only), before ft
 fitness <- parameter()
 pf <- parameter()   # daily probability of a non-malarial fever, by age
-pfT[] <- pf[i] * ft   # ... for which treatment is sought (hrp2malaRia 0.2.2: ft in every fever branch)
+pfT[] <- pf[i] * ft   # ... for which treatment is sought (ft in every fever branch)
 dim(pf, pfT) <- n_age
 
 ## ---- within-cell spread of clinical immunity ----
@@ -527,21 +523,14 @@ lam[, ] <- min(min(lq[i, j, ]), 1)
 dim(lam) <- c(n_age, n_het)
 mq[, , ] <- if (fq[i, j, k] > 0) 1 + lam[i, j] * th[i] * sq[i, j, k] / (fq[i, j, k] + tiny) else 1
 dim(mq) <- c(n_age, n_het, 6)
-# inflow from the group below; at i_mix it is pooled over het and shared out by het_wt
-update(S[, ]) <- (1 - mu - r_age[i] * mq[i, j, 5]) * Sy[i, j] + (if (i == 1) births * het_wt[j] else if (i == i_mix)
-  r_age[i - 1] * het_wt[j] * sum(Sy[i - 1, ]) else r_age[i - 1] * mq[i - 1, j, 5] * Sy[i - 1, j])
-update(P[, ]) <- (1 - mu - r_age[i] * mq[i, j, 6]) * Py[i, j] + (if (i == 1) 0 else if (i == i_mix)
-  r_age[i - 1] * het_wt[j] * sum(Py[i - 1, ]) else r_age[i - 1] * mq[i - 1, j, 6] * Py[i - 1, j])
-update(a[, , , ]) <- (1 - mu - r_age[i] * mq[i, j, l]) * Za[i, j, k, l] + (if (i == 1) 0 else if (i == i_mix)
-  r_age[i - 1] * het_wt[j] * sum(Za[i - 1, , k, l]) else r_age[i - 1] * mq[i - 1, j, l] * Za[i - 1, j, k, l])
-update(b[, , , ]) <- (1 - mu - r_age[i] * mq[i, j, l]) * Zb[i, j, k, l] + (if (i == 1) 0 else if (i == i_mix)
-  r_age[i - 1] * het_wt[j] * sum(Zb[i - 1, , k, l]) else r_age[i - 1] * mq[i - 1, j, l] * Zb[i - 1, j, k, l])
-update(bD[, , , ]) <- (1 - mu - r_age[i] * mq[i, j, l]) * Zd[i, j, k, l] + (if (i == 1) 0 else if (i == i_mix)
-  r_age[i - 1] * het_wt[j] * sum(Zd[i - 1, , k, l]) else r_age[i - 1] * mq[i - 1, j, l] * Zd[i - 1, j, k, l])
-update(An[, , ]) <- (1 - mu - r_age[i] * mq[i, j, k]) * ZA[i, j, k] + (if (i == 1) 0 else if (i == i_mix)
-  r_age[i - 1] * het_wt[j] * sum(ZA[i - 1, , k]) else r_age[i - 1] * mq[i - 1, j, k] * ZA[i - 1, j, k])
-update(Bn[, , ]) <- (1 - mu - r_age[i] * mq[i, j, k]) * ZB[i, j, k] + (if (i == 1) 0 else if (i == i_mix)
-  r_age[i - 1] * het_wt[j] * sum(ZB[i - 1, , k]) else r_age[i - 1] * mq[i - 1, j, k] * ZB[i - 1, j, k])
+# inflow from the group below
+update(S[, ]) <- (1 - mu - r_age[i] * mq[i, j, 5]) * Sy[i, j] + (if (i == 1) births * het_wt[j] else r_age[i - 1] * mq[i - 1, j, 5] * Sy[i - 1, j])
+update(P[, ]) <- (1 - mu - r_age[i] * mq[i, j, 6]) * Py[i, j] + (if (i == 1) 0 else r_age[i - 1] * mq[i - 1, j, 6] * Py[i - 1, j])
+update(a[, , , ]) <- (1 - mu - r_age[i] * mq[i, j, l]) * Za[i, j, k, l] + (if (i == 1) 0 else r_age[i - 1] * mq[i - 1, j, l] * Za[i - 1, j, k, l])
+update(b[, , , ]) <- (1 - mu - r_age[i] * mq[i, j, l]) * Zb[i, j, k, l] + (if (i == 1) 0 else r_age[i - 1] * mq[i - 1, j, l] * Zb[i - 1, j, k, l])
+update(bD[, , , ]) <- (1 - mu - r_age[i] * mq[i, j, l]) * Zd[i, j, k, l] + (if (i == 1) 0 else r_age[i - 1] * mq[i - 1, j, l] * Zd[i - 1, j, k, l])
+update(An[, , ]) <- (1 - mu - r_age[i] * mq[i, j, k]) * ZA[i, j, k] + (if (i == 1) 0 else r_age[i - 1] * mq[i - 1, j, k] * ZA[i - 1, j, k])
+update(Bn[, , ]) <- (1 - mu - r_age[i] * mq[i, j, k]) * ZB[i, j, k] + (if (i == 1) 0 else r_age[i - 1] * mq[i - 1, j, k] * ZB[i - 1, j, k])
 dim(S, P) <- c(n_age, n_het)
 dim(a, b, bD) <- c(n_age, n_het, n_lev, 4)
 dim(An, Bn) <- c(n_age, n_het, 4)
@@ -606,8 +595,7 @@ mW[, , , ] <- if (zc[i, j, k] > 0) WI[i, j, k, l] / (zc[i, j, k] + tiny) else 0
 dmW[, , , ] <- if (th[i] > 0) mW[i, j, k, l] - mW[i - 1, j, k, l] else 0
 mWf[, , , ] <- mW[i, j, k, l] + (if (dmW[i, j, k, l] < 0) max(th[i] * dmW[i, j, k, l], -0.5 * mW[i, j, k, l]) else
   th[i] * dmW[i, j, k, l])
-inMI[, , , ] <- if (i == 1) 0 else if (i == i_mix) r_age[i - 1] * het_wt[j] * sum(WI[i - 1, , k, l]) else
-  r_age[i - 1] * mq[i - 1, j, k] * zc[i - 1, j, k] * mWf[i - 1, j, k, l]
+inMI[, , , ] <- if (i == 1) 0 else r_age[i - 1] * mq[i - 1, j, k] * zc[i - 1, j, k] * mWf[i - 1, j, k, l]
 dim(mW, dmW, mWf, inMI) <- c(n_age, n_het, 6, 3)
 update(MI[, , , ]) <- (1 - mu) * WI[i, j, k, l] - r_age[i] * mq[i, j, k] * zc[i, j, k] * mWf[i, j, k, l] + inMI[i, j, k, l]
 dim(MI) <- c(n_age, n_het, 6, 3)
@@ -625,16 +613,11 @@ IBf[, ] <- IBn[i, j] + (if (dIB[i, j] < 0) max(th[i] * dIB[i, j], -0.5 * IBn[i, 
 ICAf[, ] <- ICAn[i, j] + (if (dICA[i, j] < 0) max(th[i] * dICA[i, j], -0.5 * ICAn[i, j]) else th[i] * dICA[i, j])
 IDf[, ] <- IDn[i, j] + (if (dID[i, j] < 0) max(th[i] * dID[i, j], -0.5 * IDn[i, j]) else th[i] * dID[i, j])
 stay[, ] <- (1 - mu - r_age[i]) * Npop[i, j]
-inw[, ] <- if (i == 1) births * het_wt[j] else if (i == i_mix) r_age[i - 1] * het_wt[j] * sum(Npop[i - 1, ]) else
-  r_age[i - 1] * Npop[i - 1, j]
-# immunity mass by cell, for the pooled inflow at i_mix
-NIB[, ] <- Npop[i, j] * IBn[i, j]
-NICA[, ] <- Npop[i, j] * ICAn[i, j]
-NID[, ] <- Npop[i, j] * IDn[i, j]
-inIB[, ] <- if (i == 1) 0 else if (i == i_mix) sum(NIB[i - 1, ]) / (sum(Npop[i - 1, ]) + tiny) else IBf[i - 1, j]
-inICA[, ] <- if (i == 1) 0 else if (i == i_mix) sum(NICA[i - 1, ]) / (sum(Npop[i - 1, ]) + tiny) else ICAf[i - 1, j]
-inID[, ] <- if (i == 1) 0 else if (i == i_mix) sum(NID[i - 1, ]) / (sum(Npop[i - 1, ]) + tiny) else IDf[i - 1, j]
-dim(elig, IBn, ICAn, IDn, dIB, dICA, dID, IBf, ICAf, IDf, stay, inw, NIB, NICA, NID, inIB, inICA, inID) <- c(n_age, n_het)
+inw[, ] <- if (i == 1) births * het_wt[j] else r_age[i - 1] * Npop[i - 1, j]
+inIB[, ] <- if (i == 1) 0 else IBf[i - 1, j]
+inICA[, ] <- if (i == 1) 0 else ICAf[i - 1, j]
+inID[, ] <- if (i == 1) 0 else IDf[i - 1, j]
+dim(elig, IBn, ICAn, IDn, dIB, dICA, dID, IBf, ICAf, IDf, stay, inw, inIB, inICA, inID) <- c(n_age, n_het)
 update(IB[, ]) <- ((1 - mu) * Npop[i, j] * IBn[i, j] - r_age[i] * Npop[i, j] * IBf[i, j] + inw[i, j] * inIB[i, j]) /
   (stay[i, j] + inw[i, j] + tiny)
 update(ICA[, ]) <- ((1 - mu) * Npop[i, j] * ICAn[i, j] - r_age[i] * Npop[i, j] * ICAf[i, j] + inw[i, j] * inICA[i, j]) /
@@ -645,21 +628,19 @@ dim(IB, ICA, ID) <- c(n_age, n_het)
 IVAn[, ] <- eV * IVA[i, j] + h[i, j] * elig[i, j] * rV[i, j]
 dIVA[, ] <- if (th[i] > 0) IVAn[i, j] - IVAn[i - 1, j] else 0
 IVAf[, ] <- IVAn[i, j] + (if (dIVA[i, j] < 0) max(th[i] * dIVA[i, j], -0.5 * IVAn[i, j]) else th[i] * dIVA[i, j])
-NIVA[, ] <- Npop[i, j] * IVAn[i, j]
-inIVA[, ] <- if (i == 1) 0 else if (i == i_mix) sum(NIVA[i - 1, ]) / (sum(Npop[i - 1, ]) + tiny) else IVAf[i - 1, j]
+inIVA[, ] <- if (i == 1) 0 else IVAf[i - 1, j]
 update(IVA[, ]) <- ((1 - mu) * Npop[i, j] * IVAn[i, j] - r_age[i] * Npop[i, j] * IVAf[i, j] + inw[i, j] * inIVA[i, j]) /
   (stay[i, j] + inw[i, j] + tiny)
-dim(IVAn, dIVA, IVAf, NIVA, inIVA, IVA) <- c(n_age, n_het)
+dim(IVAn, dIVA, IVAf, inIVA, IVA) <- c(n_age, n_het)
 # share never boosted (IVA exactly 0): those infected and allowed a boost leave it (in the daily groups at the cell's
 # infectable share, beyond them all in S); newborns enter at 1; aged as IVA
 p0n[, ] <- p0[i, j] * (1 - h[i, j] * bv0[i] * (if (i <= n_nb) elig[i, j] else 1))
 dp0[, ] <- if (th[i] > 0) p0n[i, j] - p0n[i - 1, j] else 0
 p0f[, ] <- p0n[i, j] + (if (dp0[i, j] < 0) max(th[i] * dp0[i, j], -0.5 * p0n[i, j]) else th[i] * dp0[i, j])
-Np0[, ] <- Npop[i, j] * p0n[i, j]
-inp0[, ] <- if (i == 1) 1 else if (i == i_mix) sum(Np0[i - 1, ]) / (sum(Npop[i - 1, ]) + tiny) else p0f[i - 1, j]
+inp0[, ] <- if (i == 1) 1 else p0f[i - 1, j]
 update(p0[, ]) <- ((1 - mu) * Npop[i, j] * p0n[i, j] - r_age[i] * Npop[i, j] * p0f[i, j] + inw[i, j] * inp0[i, j]) /
   (stay[i, j] + inw[i, j] + tiny)
-dim(p0n, dp0, p0f, Np0, inp0, p0) <- c(n_age, n_het)
+dim(p0n, dp0, p0f, inp0, p0) <- c(n_age, n_het)
 
 # within-cell variance of ICA (used with ica_var = 1). After a boost a host is in T with probability pT, and in the
 # refractory days a reinfection (h pT) or a treated fever (pf ft) sends an infectable host to T; oTk, oPk: shares in T and P k
@@ -689,11 +670,10 @@ fano[, ] <- (VRt[i, j] + (1 - hh[i, j]) / hh[i, j]^2) / (uc + ERt[i, j] + 1 / hh
 VCn[, ] <- eC^2 * VC[i, j] + h[i, j] * elig[i, j] * pbc[i, j] * fano[i, j]
 dVC[, ] <- if (th[i] > 0) VCn[i, j] - VCn[i - 1, j] else 0
 VCf[, ] <- VCn[i, j] + (if (dVC[i, j] < 0) max(th[i] * dVC[i, j], -0.5 * VCn[i, j]) else th[i] * dVC[i, j])
-NVC[, ] <- Npop[i, j] * VCn[i, j]
-inVC[, ] <- if (i == 1) 0 else if (i == i_mix) sum(NVC[i - 1, ]) / (sum(Npop[i - 1, ]) + tiny) else VCf[i - 1, j]
+inVC[, ] <- if (i == 1) 0 else VCf[i - 1, j]
 update(VC[, ]) <- ((1 - mu) * Npop[i, j] * VCn[i, j] - r_age[i] * Npop[i, j] * VCf[i, j] + inw[i, j] * inVC[i, j]) /
   (stay[i, j] + inw[i, j] + tiny)
-dim(oTd, oPd, ERt, VRt, hh, fano, VCn, dVC, VCf, NVC, inVC, VC) <- c(n_age, n_het)
+dim(oTd, oPd, ERt, VRt, hh, fano, VCn, dVC, VCf, inVC, VC) <- c(n_age, n_het)
 # within-cell variance of IVA, the same with the refractory period uV - 1 (refV = 10)
 oT7[, ] <- oT6[i, j] * cTT + (1 - oT6[i, j] - oP6[i, j]) * cR[i, j]
 oP7[, ] <- oP6[i, j] * cPP + oT6[i, j] * cTP
@@ -713,11 +693,10 @@ fanv[, ] <- (VRv[i, j] + (1 - hh[i, j]) / hh[i, j]^2) / (uv + ERv[i, j] + 1 / hh
 VVn[, ] <- eV^2 * VV[i, j] + h[i, j] * elig[i, j] * rV[i, j] * fanv[i, j]
 dVV[, ] <- if (th[i] > 0) VVn[i, j] - VVn[i - 1, j] else 0
 VVf[, ] <- VVn[i, j] + (if (dVV[i, j] < 0) max(th[i] * dVV[i, j], -0.5 * VVn[i, j]) else th[i] * dVV[i, j])
-NVV[, ] <- Npop[i, j] * VVn[i, j]
-inVV[, ] <- if (i == 1) 0 else if (i == i_mix) sum(NVV[i - 1, ]) / (sum(Npop[i - 1, ]) + tiny) else VVf[i - 1, j]
+inVV[, ] <- if (i == 1) 0 else VVf[i - 1, j]
 update(VV[, ]) <- ((1 - mu) * Npop[i, j] * VVn[i, j] - r_age[i] * Npop[i, j] * VVf[i, j] + inw[i, j] * inVV[i, j]) /
   (stay[i, j] + inw[i, j] + tiny)
-dim(oT7, oP7, oT8, oP8, oT9, oP9, oT10, oP10, oT11, oP11, oTv, oPv, ERv, VRv, fanv, VVn, dVV, VVf, NVV, inVV, VV) <- c(n_age, n_het)
+dim(oT7, oP7, oT8, oP8, oT9, oP9, oT10, oP10, oT11, oP11, oTv, oPv, ERv, VRv, fanv, VVn, dVV, VVf, inVV, VV) <- c(n_age, n_het)
 
 ## ---- infectious reservoir, split pro rata by strain ----
 # A host gives each strain 1/n of its infectiousness, so the deleted reservoir is the sum over hosts
@@ -727,9 +706,8 @@ dim(oT7, oP7, oT8, oP8, oT9, oP9, oT10, oP10, oT11, oP11, oTv, oPv, ERv, VRv, fa
 # falls with n, so the strain-weighted share alone understates the tail's deleted reservoir; under
 # neutrality x(n) = p at every n and the split is exact.
 # The IBM evaluates an A host's infectiousness d.gam days later with that day's immunity and age, so
-# hosts who die meanwhile count with a newborn's (q = 1, i.e. cD): pd_A = P(death within d.gam - 1 days) (ibm_version
-# 0.2.2). In 0.2.3 those who die meanwhile count for nothing: every state's contribution times ps_res = 1 - that.
-contr[, , ] <- ps_res[i] * (if (k == 1) cD else if (k == 2) cA[i, j] + (cD - cA[i, j]) * pd_A[i] else if (k == 3) cU else cT)
+# hosts who die meanwhile count for nothing: every state's contribution times ps_res = P(surviving d.gam - 1 days).
+contr[, , ] <- ps_res[i] * (if (k == 1) cD else if (k == 2) cA[i, j] else if (k == 3) cU else cT)
 delx[, , , ] <- wa_res[k] * a[i, j, k, l] + wn_res[k] * bD[i, j, k, l]
 mT[, , ] <- a[i, j, n_lev, k] + b[i, j, n_lev, k]
 nbT[, , ] <- max((An[i, j, k] + Bn[i, j, k]) / (mT[i, j, k] + tiny), K)
@@ -792,7 +770,7 @@ micro[, ] <- Xtot[i, j, 1] + Xtot[i, j, 4] + qdet[i, j] * Xtot[i, j, 2]
 pcr[, ] <- Xtot[i, j, 1] + Xtot[i, j, 4] + Xtot[i, j, 2] + qdU[i, j]^0.186 * Xtot[i, j, 3]
 u5x[, ] <- w_u5[i] * inf_m[i, j]
 u5n[, ] <- w_u5[i] * Npop[i, j]
-u5c[, ] <- w_u5c[i] * clin[i, j]   # the IBM counts cases up to age 5 years and a day
+u5c[, ] <- w_u5[i] * clin[i, j]
 m210[, ] <- w_210[i] * micro[i, j]
 p210[, ] <- w_210[i] * pcr[i, j]
 n210[, ] <- w_210[i] * Npop[i, j]
@@ -808,8 +786,8 @@ dth[, ] <- sev_sc * h[i, j] * (ths[i, j, 1] * S[i, j] * (1 - (1 - sev_rr) * ft *
                                  ths[i, j, 2] * Xtot[i, j, 2] * (1 - (1 - sev_rr) * ft * dtA[i, j]) +
                                  ths[i, j, 3] * Xtot[i, j, 3] * (1 - (1 - sev_rr) * ft * dtS) +
                                  ths[i, j, 4] * Xtot[i, j, 1] * (1 - (1 - sev_rr) * ft * dtD[i, j]))
-u5s[, ] <- w_u5c[i] * sev[i, j]
-u5d[, ] <- w_u5c[i] * dth[i, j]
+u5s[, ] <- w_u5[i] * sev[i, j]
+u5d[, ] <- w_u5[i] * dth[i, j]
 dim(inf_x, inf_m, clin, clin_d, micro, pcr, u5x, u5n, u5c, m210, p210, n210, eirx, adb, adn, ade, sev, dth, u5s, u5d) <- c(n_age, n_het)
 update(freq_strain) <- (sum(sdx) + sum(An)) / (sum(stx) + sum(An) + sum(Bn) + tiny)
 update(freq_res) <- Rdel / (Rtot + tiny)

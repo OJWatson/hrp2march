@@ -6,7 +6,7 @@
 \usage{
 hrp2march_parameters(
   EIR = 20,
-  K = 5,
+  K = 8,
   n_age = 120,
   n_het = 5,
   max_age = 100,
@@ -27,7 +27,6 @@ hrp2march_parameters(
   annual_nmf = c(2.235, 1.841, 1.503, 1.175, 0.928, 0.67, 0.486, 0.512, 0.475, 0.429,
     0.652, 0.747, 0.804, 0.789),
   nmf_multiplier = 1,
-  ibm_version = "0.2.2",
   ica_var = TRUE,
   imm_state = TRUE,
   n_q = 9,
@@ -35,9 +34,9 @@ hrp2march_parameters(
 )
 }
 \arguments{
-\item{EIR}{hrp2malaRia's \code{EIR} input, per year: it sets the mosquito density by hrp2malaRia's formula. The realised
-EIR is an output (\code{eir_adult} matches hrp2malaRia's \code{S.dEIR} x 365). With seasonality the density is kept and
-emergence varies around it, as in hrp2malaRia, so the realised annual EIR shifts.}
+\item{EIR}{\code{hrp2malaRia}'s \code{EIR} input, per year: it sets the mosquito density by \code{hrp2malaRia}'s formula. The realised
+EIR is an output (\code{eir_adult} matches \code{hrp2malaRia}'s \code{S.dEIR} x 365). With seasonality the density is kept and
+emergence varies around it, as in \code{hrp2malaRia}, so the realised annual EIR shifts.}
 
 \item{K}{strain-count cap (at least 3): levels hold 1 to K - 1 strains, and a tail holds K or more. The cost grows
 linearly in K.}
@@ -47,18 +46,18 @@ linearly in K.}
 
 \item{n_het}{number of biting-heterogeneity classes (Gauss-Hermite nodes of the log-normal).}
 
-\item{max_age}{oldest age in years, hrp2malaRia's \code{max.age}.}
+\item{max_age}{oldest age in years, \code{hrp2malaRia}'s \code{max.age}.}
 
 \item{ft, rdt_det, rdt_nonadherence, microscopy_use}{the diagnostics: the share of fevers for which treatment is
 sought, the chance an RDT detects a host with only deleted strains, the share of non-adherence to a negative test
 (treated anyway), and the share of cases tested by microscopy. Each is a single value, or a vector of values at the
-knot times \code{tt} (days). A value holds from its knot time, that is from day \code{tt + 1}, so hrp2malaRia's value for
+knot times \code{tt} (days). A value holds from its knot time, that is from day \code{tt + 1}, so \code{hrp2malaRia}'s value for
 day d of a run is the knot at time d - 1.}
 
 \item{tt}{knot times in days, the first 0 and increasing, for time-varying \code{ft}, \code{rdt_det}, \code{rdt_nonadherence} and
 \code{microscopy_use}.}
 
-\item{switch_threshold, switch_delay, switch_microscopy_use}{hrp2malaRia's threshold switch. Once the share of the last
+\item{switch_threshold, switch_delay, switch_microscopy_use}{\code{hrp2malaRia}'s threshold switch. Once the share of the last
 365 days' clinical cases that carry only deleted strains exceeds \code{switch_threshold} (\code{NA}: no switch), microscopy
 use becomes \code{switch_microscopy_use} after \code{switch_delay} years. The window must hold a full 365 days, so the
 switch cannot trigger before day 366.}
@@ -66,25 +65,18 @@ switch cannot trigger before day 366.}
 \item{season}{\code{NULL} for no seasonality, or 365 daily multipliers of mosquito emergence for the days of the year 1-365,
 for example from \code{\link[=seasonality_profile]{seasonality_profile()}}.}
 
-\item{season_t0}{hrp2malaRia's global time (days) at the twin's time 0, which sets the day of the year the run starts
+\item{season_t0}{\code{hrp2malaRia}'s global time (days) at the twin's time 0, which sets the day of the year the run starts
 on: its time at seeding for the reference runs' staging (burn-in, then continuation), 0 for a fresh run.}
 
-\item{fitness}{relative fitness of deleted strains (hrp2malaRia's \code{fitness}): it weights their share of the
+\item{fitness}{relative fitness of deleted strains (\code{hrp2malaRia}'s \code{fitness}): it weights their share of the
 reservoir when a new infection's strain is drawn.}
 
 \item{init_freq}{deleted share of strains at the start, assigned to strains independently.}
 
-\item{nmf}{include non-malarial fevers (hrp2malaRia's \code{include.nmf}).}
+\item{nmf}{include non-malarial fevers (\code{hrp2malaRia}'s \code{include.nmf}).}
 
-\item{fever_age_breaks, annual_nmf, nmf_multiplier}{hrp2malaRia's \code{fever.age.breaks} (years), \code{annual.nmf.per.age.bracket}
+\item{fever_age_breaks, annual_nmf, nmf_multiplier}{\code{hrp2malaRia}'s \code{fever.age.breaks} (years), \code{annual.nmf.per.age.bracket}
 (fevers per person per year, for each of which treatment is sought with probability \code{ft}) and \code{nmf.multiplier}.}
-
-\item{ibm_version}{the hrp2malaRia behaviour to follow, \code{"0.2.2"} (the default) or \code{"0.2.3"}. Version 0.2.3 fixes
-these: newborns are bitten at their own rate, not their predecessor's, for their first d.E (12) days; hosts who
-died within the d.gam - 1 days the reservoir looks back no longer count in it (0.2.2 counts them, and A hosts with a
-newborn's immunity, so fully infectious); a new infection's strain is drawn from the reservoir d.E + delay.mos days
-earlier, not delay.mos; under-5 cases, severe cases and deaths count ages below 5 years, as their denominator does
-(0.2.2: up to 5 years and a day); the top fever age band is open ended.}
 
 \item{ica_var}{carry the within-cell variance of clinical immunity (a boost renewal process) and take the clinical
 probability phi as its mean over a log-normal with that variance, and the same for severe immunity, with severe
@@ -108,13 +100,13 @@ of groups of the whole grid, daily groups included. The diagnostics are held as 
 \code{rdt_v}, \code{mic_v}, \code{nad_v}).
 }
 \description{
-Sets up the age and biting-heterogeneity grid, the strain layer, hrp2malaRia's human and mosquito constants, the
+Sets up the age and biting-heterogeneity grid, the strain layer, \code{hrp2malaRia}'s human and mosquito constants, the
 diagnostics, and the start state. The start is the model's equilibrium without seasonality, with every strain
 detected and full adherence (as the burn-in of the reference runs), and with deleted strains at \code{init_freq}. The
 result goes to \code{\link[=hrp2march_run]{hrp2march_run()}}.
 }
 \details{
-Solving the start state is the slow part of a scenario: tens of seconds at the default grid (\code{K = 5}, \code{n_age = 120},
+Solving the start state is the slow part of a scenario: tens of seconds at the default grid (\code{K = 8}, \code{n_age = 120},
 \code{n_het = 5}) and a couple of seconds for a small one such as \verb{n_age = 12, n_het = 2, K = 3}. The start depends on \code{EIR},
 the first value of \code{ft}, \code{init_freq}, \code{nmf} and the grid and closure settings. It does not depend on \code{rdt_det},
 \code{rdt_nonadherence}, \code{microscopy_use}, \code{fitness}, the switch or \code{season}, so those elements of the returned list

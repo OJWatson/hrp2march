@@ -1,6 +1,6 @@
 Package: hrp2march
 Title: Deterministic Twin of the hrp2malaRia Malaria Model
-Version: 0.2.2
+Version: 0.2.3
 Authors@R: person("OJ", "Watson", , "o.watson15@imperial.ac.uk", role = c("aut", "cre"))
 Description: A deterministic, mean-field version of 'hrp2malaRia', the
     individual-based model of the spread of pfhrp2/3 deleted malaria

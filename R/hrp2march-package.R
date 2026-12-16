@@ -3,7 +3,7 @@
 #' returns the daily outputs. [seasonality_profile()] turns Fourier terms of rainfall into a seasonal profile of mosquito
 #' emergence. The compiled model is [hrp2march_generator]. `vignette("hrp2march")` shows how to get started.
 #'
-#' The package version follows the hrp2malaRia version the twin mirrors by default, 0.2.2.
+#' The package version follows the `hrp2malaRia` version the twin mirrors, 0.2.3.
 #' @keywords internal
 "_PACKAGE"
 
