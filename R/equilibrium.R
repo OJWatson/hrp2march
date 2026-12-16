@@ -408,9 +408,10 @@ equilibrium_sweep <- function(pars, prop, Iv, ICM0, el0, tol) {
       InX <- r[i - 1] * (t(mq[i - 1, , ]) * st$ZX)
       f0 <- st$ZX / rep(N[i - 1, ], each = 6)   # shares after the day in the group below
 
-      # the group below's results for the edge values; the if guards only ICA0 (ica exists only without
-      # imm_state), and ID0 and VC0 are always kept
-      if (pars$imm_state == 0) ICA0 <- ica; ID0 <- id; VC0 <- vc
+      # the group below's results for the edge values (ica exists only without imm_state)
+      if (pars$imm_state == 0) ICA0 <- ica
+      ID0 <- id
+      VC0 <- vc
     }
 
     # start from the last pass's infectable share, the group below's pT, and first-order outflow
