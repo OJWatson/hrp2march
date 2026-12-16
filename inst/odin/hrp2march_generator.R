@@ -167,6 +167,7 @@ ica_var <- parameter(type = "integer", constant = TRUE)
 n_q <- parameter(type = "integer", constant = TRUE)
 zq <- parameter(); wq <- parameter(); dim(zq, wq) <- n_q
 mT_ <- parameter(); mP_ <- parameter(); vT_ <- parameter(); vP_ <- parameter()   # mean and variance of T and P stays
+n_look <- parameter(type = "integer", constant = TRUE)   # days followed after a boost: max(refC, refV) + 2
 
 # imm_state = 1: ICA, ID and IVA carried as masses by state (MI[, , s, z]; s: 1 D, 2 A, 3 U, 4 T, 5 S, 6 P; z: 1 ICA,
 # 2 ID, 3 IVA), moving with the hosts; phi of an infection uses the mean ICA of its source state (S, A or U), and
@@ -923,31 +924,24 @@ update(p0[, ]) <- ((1 - mu) * Npop[i, j] * p0n[i, j] - r_age[i] * Npop[i, j] * p
 dim(p0n, dp0, p0f, inp0, p0) <- c(n_age, n_het)
 
 # within-cell variance of ICA (used with ica_var = 1). After a boost a host is in T with probability pT, and in the
-# refractory days a reinfection (h pT) or a treated fever (pf ft) sends an infectable host to T; oTk, oPk: shares in T and P k
-# days on. The next boost comes uC - 1 days on, plus the time left in T and P (R), plus a geometric wait at h.
+# refractory days a reinfection (h pT) or a treated fever (pf ft) sends an infectable host to T; oTP[, , k, 1] and
+# oTP[, , k, 2]: shares in T and P k - 1 days on, for days 0 to n_look - 1 (the longer refractory period's day plus
+# one). The next boost comes uC - 1 days on, plus the time left in T and P (R), plus a geometric wait at h.
 # daily chance that an infectable host is sent to T
 cR[, ] <- h[i, j] * pT[i, j] + pfT[i]
+dim(cR) <- c(n_age, n_het)
 
-# just after the boost
-oT0[, ] <- pT[i, j]
-oP0[, ] <- 0
+# just after the boost all are in T at pT and none in P; then day by day T hosts stay or move to P, P hosts stay,
+# and the others are sent to T at cR
+oTP[, , 1, ] <- if (l == 1) pT[i, j] else 0
+oTP[, , 2:n_look, ] <- if (l == 1)
+  oTP[i, j, k - 1, 1] * cTT + (1 - oTP[i, j, k - 1, 1] - oTP[i, j, k - 1, 2]) * cR[i, j] else
+  oTP[i, j, k - 1, 2] * cPP + oTP[i, j, k - 1, 1] * cTP
+dim(oTP) <- c(n_age, n_het, n_look, 2)
 
-# day by day: T hosts stay or move to P, P hosts stay, and the others are sent to T at cR
-oT1[, ] <- oT0[i, j] * cTT + (1 - oT0[i, j] - oP0[i, j]) * cR[i, j]
-oP1[, ] <- oP0[i, j] * cPP + oT0[i, j] * cTP
-oT2[, ] <- oT1[i, j] * cTT + (1 - oT1[i, j] - oP1[i, j]) * cR[i, j]
-oP2[, ] <- oP1[i, j] * cPP + oT1[i, j] * cTP
-oT3[, ] <- oT2[i, j] * cTT + (1 - oT2[i, j] - oP2[i, j]) * cR[i, j]
-oP3[, ] <- oP2[i, j] * cPP + oT2[i, j] * cTP
-oT4[, ] <- oT3[i, j] * cTT + (1 - oT3[i, j] - oP3[i, j]) * cR[i, j]
-oP4[, ] <- oP3[i, j] * cPP + oT3[i, j] * cTP
-oT5[, ] <- oT4[i, j] * cTT + (1 - oT4[i, j] - oP4[i, j]) * cR[i, j]
-oP5[, ] <- oP4[i, j] * cPP + oT4[i, j] * cTP
-oT6[, ] <- oT5[i, j] * cTT + (1 - oT5[i, j] - oP5[i, j]) * cR[i, j]
-oP6[, ] <- oP5[i, j] * cPP + oT5[i, j] * cTP
-dim(cR, oT0, oP0, oT1, oP1, oT2, oP2, oT3, oP3, oT4, oP4, oT5, oP5, oT6, oP6) <- c(n_age, n_het)
-oTd[, ] <- (1 - frcC) * oT5[i, j] + frcC * oT6[i, j]   # uC - 1 days on (refC = 5)
-oPd[, ] <- (1 - frcC) * oP5[i, j] + frcC * oP6[i, j]
+# uC - 1 days on, between day refC and day refC + 1
+oTd[, ] <- (1 - frcC) * oTP[i, j, refC + 1, 1] + frcC * oTP[i, j, refC + 2, 1]
+oPd[, ] <- (1 - frcC) * oTP[i, j, refC + 1, 2] + frcC * oTP[i, j, refC + 2, 2]
 
 # mean and variance of R, the days still to spend in T and P at that point
 ERt[, ] <- oTd[i, j] * (mT_ + mP_) + oPd[i, j] * mP_
@@ -966,19 +960,9 @@ update(VC[, ]) <- ((1 - mu) * Npop[i, j] * VCn[i, j] - r_age[i] * Npop[i, j] * V
   (stay[i, j] + inw[i, j] + tiny)
 dim(oTd, oPd, ERt, VRt, hh, fano, VCn, dVC, VCf, inVC, VC) <- c(n_age, n_het)
 
-# within-cell variance of IVA, the same with the refractory period uV - 1 (refV = 10)
-oT7[, ] <- oT6[i, j] * cTT + (1 - oT6[i, j] - oP6[i, j]) * cR[i, j]
-oP7[, ] <- oP6[i, j] * cPP + oT6[i, j] * cTP
-oT8[, ] <- oT7[i, j] * cTT + (1 - oT7[i, j] - oP7[i, j]) * cR[i, j]
-oP8[, ] <- oP7[i, j] * cPP + oT7[i, j] * cTP
-oT9[, ] <- oT8[i, j] * cTT + (1 - oT8[i, j] - oP8[i, j]) * cR[i, j]
-oP9[, ] <- oP8[i, j] * cPP + oT8[i, j] * cTP
-oT10[, ] <- oT9[i, j] * cTT + (1 - oT9[i, j] - oP9[i, j]) * cR[i, j]
-oP10[, ] <- oP9[i, j] * cPP + oT9[i, j] * cTP
-oT11[, ] <- oT10[i, j] * cTT + (1 - oT10[i, j] - oP10[i, j]) * cR[i, j]
-oP11[, ] <- oP10[i, j] * cPP + oT10[i, j] * cTP
-oTv[, ] <- (1 - frcV) * oT10[i, j] + frcV * oT11[i, j]
-oPv[, ] <- (1 - frcV) * oP10[i, j] + frcV * oP11[i, j]
+# within-cell variance of IVA, the same with the refractory period uV - 1, between day refV and day refV + 1
+oTv[, ] <- (1 - frcV) * oTP[i, j, refV + 1, 1] + frcV * oTP[i, j, refV + 2, 1]
+oPv[, ] <- (1 - frcV) * oTP[i, j, refV + 1, 2] + frcV * oTP[i, j, refV + 2, 2]
 ERv[, ] <- oTv[i, j] * (mT_ + mP_) + oPv[i, j] * mP_
 VRv[, ] <- oTv[i, j] * (vT_ + vP_ + (mT_ + mP_)^2) + oPv[i, j] * (vP_ + mP_^2) - ERv[i, j]^2
 fanv[, ] <- (VRv[i, j] + (1 - hh[i, j]) / hh[i, j]^2) / (uv + ERv[i, j] + 1 / hh[i, j])^2
@@ -988,7 +972,7 @@ VVf[, ] <- VVn[i, j] + (if (dVV[i, j] < 0) max(th[i] * dVV[i, j], -0.5 * VVn[i, 
 inVV[, ] <- if (i == 1) 0 else VVf[i - 1, j]
 update(VV[, ]) <- ((1 - mu) * Npop[i, j] * VVn[i, j] - r_age[i] * Npop[i, j] * VVf[i, j] + inw[i, j] * inVV[i, j]) /
   (stay[i, j] + inw[i, j] + tiny)
-dim(oT7, oP7, oT8, oP8, oT9, oP9, oT10, oP10, oT11, oP11, oTv, oPv, ERv, VRv, fanv, VVn, dVV, VVf, inVV, VV) <- c(n_age, n_het)
+dim(oTv, oPv, ERv, VRv, fanv, VVn, dVV, VVf, inVV, VV) <- c(n_age, n_het)
 
 ## ---- infectious reservoir, split pro rata by strain ----
 # A host gives each strain 1/n of its infectiousness, so the deleted reservoir is the sum over hosts

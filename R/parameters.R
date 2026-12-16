@@ -358,7 +358,7 @@ hrp2march_parameters <- function(EIR = 20, K = 8, n_age = 120, n_het = 5, max_ag
     fv = 1 - (1 - p$fV0) / (1 + ((lo + hi) / 2 / p$aV)^p$gV),
     ivm_f = p$d_VM / w * (exp(-lo / p$d_VM) - exp(-hi / p$d_VM)),
     th0 = p$th0, th1 = p$th1, IV0 = p$IV0, kV = p$kV, PVM = p$PVM, eV = exp(-1 / p$d_VA),
-    uv = p$uV - 1, refV = floor(p$uV - 1), frcV = p$uV - 1 - floor(p$uV - 1),   # the model unrolls refV = 10
+    uv = p$uV - 1, refV = floor(p$uV - 1), frcV = p$uV - 1 - floor(p$uV - 1),
 
     # a never-boosted host's chance a boost is allowed: none in its first refV days (as if boosted at birth), then the
     # daily groups' cohort rule with only the birth "boost"
@@ -432,7 +432,9 @@ hrp2march_parameters <- function(EIR = 20, K = 8, n_age = 120, n_het = 5, max_ag
   ## P stays; immunity by infection state
   gqv <- malariaEquilibrium::gq_normal(n_q); qT <- pars$cTT; qP <- pars$cPP
   pars <- c(pars, list(ica_var = as.integer(ica_var),
-                       n_q = n_q, zq = gqv$nodes, wq = gqv$weights, n_oc = pars$refC + 2,   # the model unrolls refC = 5
+                       n_q = n_q, zq = gqv$nodes, wq = gqv$weights,
+                       # days followed after a boost for the Fano factors: day 0 to the longer refractory day plus one
+                       n_look = max(pars$refC, pars$refV) + 2,
                        mT_ = 1 / (1 - qT), mP_ = 1 / (1 - qP), vT_ = qT / (1 - qT)^2, vP_ = qP / (1 - qP)^2,
                        imm_state = as.integer(imm_state), ez = c(pars$eC, pars$eD, pars$eV)))
 

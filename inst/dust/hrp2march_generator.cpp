@@ -116,6 +116,7 @@
 // [[dust2::parameter(mP_, type = "real_type", rank = 0, required = TRUE, constant = FALSE)]]
 // [[dust2::parameter(vT_, type = "real_type", rank = 0, required = TRUE, constant = FALSE)]]
 // [[dust2::parameter(vP_, type = "real_type", rank = 0, required = TRUE, constant = FALSE)]]
+// [[dust2::parameter(n_look, type = "int", rank = 0, required = TRUE, constant = TRUE)]]
 // [[dust2::parameter(imm_state, type = "int", rank = 0, required = TRUE, constant = TRUE)]]
 // [[dust2::parameter(ez, type = "real_type", rank = 1, required = TRUE, constant = FALSE)]]
 // [[dust2::parameter(th0, type = "real_type", rank = 0, required = TRUE, constant = FALSE)]]
@@ -247,8 +248,9 @@ public:
       dust2::array::dimensions<2> IVAn;
       dust2::array::dimensions<2> p0n;
       dust2::array::dimensions<2> cR;
+      dust2::array::dimensions<4> oTP;
       dust2::array::dimensions<2> oTd;
-      dust2::array::dimensions<2> oT7;
+      dust2::array::dimensions<2> oTv;
       dust2::array::dimensions<3> contr;
       dust2::array::dimensions<4> delx;
       dust2::array::dimensions<1> clin_hist;
@@ -344,6 +346,7 @@ public:
     real_type mP_;
     real_type vT_;
     real_type vP_;
+    int n_look;
     int imm_state;
     real_type th0;
     real_type th1;
@@ -400,7 +403,6 @@ public:
     std::vector<real_type> fv;
     std::vector<real_type> ivm_f;
     std::vector<real_type> bv0;
-    std::vector<real_type> oP0;
     std::vector<real_type> S0;
     std::vector<real_type> P0;
     std::vector<real_type> IB_0;
@@ -578,15 +580,13 @@ public:
     std::vector<real_type> rV;
     std::vector<real_type> sYv;
     std::vector<real_type> cR;
-    std::vector<real_type> oT0;
     std::vector<real_type> cpb;
     std::vector<real_type> cvb;
     std::vector<real_type> bz;
     std::vector<real_type> ICAn;
     std::vector<real_type> IDn;
     std::vector<real_type> IVAn;
-    std::vector<real_type> oT1;
-    std::vector<real_type> oP1;
+    std::vector<real_type> oTP;
     std::vector<real_type> phq;
     std::vector<real_type> phqs;
     std::vector<real_type> th_a;
@@ -595,23 +595,25 @@ public:
     std::vector<real_type> dICA;
     std::vector<real_type> dID;
     std::vector<real_type> dIVA;
-    std::vector<real_type> oT2;
-    std::vector<real_type> oP2;
+    std::vector<real_type> oTd;
+    std::vector<real_type> oPd;
+    std::vector<real_type> oTv;
+    std::vector<real_type> oPv;
     std::vector<real_type> phi;
     std::vector<real_type> xphqs;
     std::vector<real_type> ths;
     std::vector<real_type> ICAf;
     std::vector<real_type> IDf;
     std::vector<real_type> IVAf;
-    std::vector<real_type> oT3;
-    std::vector<real_type> oP3;
+    std::vector<real_type> ERt;
+    std::vector<real_type> ERv;
     std::vector<real_type> phs;
     std::vector<real_type> rhs;
     std::vector<real_type> inICA;
     std::vector<real_type> inID;
     std::vector<real_type> inIVA;
-    std::vector<real_type> oT4;
-    std::vector<real_type> oP4;
+    std::vector<real_type> VRt;
+    std::vector<real_type> VRv;
     std::vector<real_type> sev;
     std::vector<real_type> dth;
     std::vector<real_type> cN1b;
@@ -623,8 +625,8 @@ public:
     std::vector<real_type> cNqA;
     std::vector<real_type> cNqB;
     std::vector<real_type> rz;
-    std::vector<real_type> oT5;
-    std::vector<real_type> oP5;
+    std::vector<real_type> fano;
+    std::vector<real_type> fanv;
     std::vector<real_type> clin;
     std::vector<real_type> u5s;
     std::vector<real_type> u5d;
@@ -636,8 +638,8 @@ public:
     std::vector<real_type> clS;
     std::vector<real_type> clA;
     std::vector<real_type> ncz;
-    std::vector<real_type> oT6;
-    std::vector<real_type> oP6;
+    std::vector<real_type> VCn;
+    std::vector<real_type> VVn;
     std::vector<real_type> clin_d;
     std::vector<real_type> u5c;
     std::vector<real_type> Ya;
@@ -650,10 +652,8 @@ public:
     std::vector<real_type> Y1;
     std::vector<real_type> Y2;
     std::vector<real_type> Y4;
-    std::vector<real_type> oTd;
-    std::vector<real_type> oPd;
-    std::vector<real_type> oT7;
-    std::vector<real_type> oP7;
+    std::vector<real_type> dVC;
+    std::vector<real_type> dVV;
     std::vector<real_type> dl;
     std::vector<real_type> ma;
     std::vector<real_type> mb;
@@ -662,66 +662,46 @@ public:
     std::vector<real_type> yY;
     std::vector<real_type> fvD;
     std::vector<real_type> fvA;
-    std::vector<real_type> ERt;
-    std::vector<real_type> oT8;
-    std::vector<real_type> oP8;
+    std::vector<real_type> VCf;
+    std::vector<real_type> VVf;
     std::vector<real_type> zl;
     std::vector<real_type> mY;
     std::vector<real_type> nbA;
     std::vector<real_type> WI;
-    std::vector<real_type> VRt;
-    std::vector<real_type> oT9;
-    std::vector<real_type> oP9;
+    std::vector<real_type> inVC;
+    std::vector<real_type> inVV;
     std::vector<real_type> izl;
     std::vector<real_type> nbY;
     std::vector<real_type> aKg;
-    std::vector<real_type> fano;
-    std::vector<real_type> oT10;
-    std::vector<real_type> oP10;
     std::vector<real_type> p1;
     std::vector<real_type> gT;
     std::vector<real_type> mKt;
     std::vector<real_type> sT;
-    std::vector<real_type> VCn;
-    std::vector<real_type> oT11;
-    std::vector<real_type> oP11;
     std::vector<real_type> fa;
     std::vector<real_type> fdd;
     std::vector<real_type> aK;
     std::vector<real_type> eT;
-    std::vector<real_type> dVC;
-    std::vector<real_type> oTv;
-    std::vector<real_type> oPv;
     std::vector<real_type> bK;
     std::vector<real_type> e1T;
     std::vector<real_type> lvA;
-    std::vector<real_type> VCf;
-    std::vector<real_type> ERv;
     std::vector<real_type> dK;
     std::vector<real_type> bH;
     std::vector<real_type> e2T;
     std::vector<real_type> w1;
-    std::vector<real_type> inVC;
-    std::vector<real_type> VRv;
     std::vector<real_type> zK;
     std::vector<real_type> w2;
     std::vector<real_type> f_tail;
-    std::vector<real_type> fanv;
     std::vector<real_type> izK;
     std::vector<real_type> cH;
-    std::vector<real_type> VVn;
     std::vector<real_type> p1K;
     std::vector<real_type> ZA;
-    std::vector<real_type> dVV;
     std::vector<real_type> f_low;
     std::vector<real_type> f_down;
     std::vector<real_type> C1;
-    std::vector<real_type> VVf;
     std::vector<real_type> Za;
     std::vector<real_type> Zb;
     std::vector<real_type> Zd;
     std::vector<real_type> ZB;
-    std::vector<real_type> inVV;
     std::vector<real_type> fq;
     std::vector<real_type> sq;
     std::vector<real_type> zc;
@@ -822,6 +802,7 @@ public:
     const real_type mP_ = dust2::r::read_real(parameters, "mP_");
     const real_type vT_ = dust2::r::read_real(parameters, "vT_");
     const real_type vP_ = dust2::r::read_real(parameters, "vP_");
+    const int n_look = dust2::r::read_int(parameters, "n_look");
     const int imm_state = dust2::r::read_int(parameters, "imm_state");
     dim.ez.set({static_cast<size_t>(3)});
     const real_type th0 = dust2::r::read_real(parameters, "th0");
@@ -924,8 +905,9 @@ public:
     dim.IVAn.set({static_cast<size_t>(n_age), static_cast<size_t>(n_het)});
     dim.p0n.set({static_cast<size_t>(n_age), static_cast<size_t>(n_het)});
     dim.cR.set({static_cast<size_t>(n_age), static_cast<size_t>(n_het)});
+    dim.oTP.set({static_cast<size_t>(n_age), static_cast<size_t>(n_het), static_cast<size_t>(n_look), static_cast<size_t>(2)});
     dim.oTd.set({static_cast<size_t>(n_age), static_cast<size_t>(n_het)});
-    dim.oT7.set({static_cast<size_t>(n_age), static_cast<size_t>(n_het)});
+    dim.oTv.set({static_cast<size_t>(n_age), static_cast<size_t>(n_het)});
     dim.contr.set({static_cast<size_t>(n_age), static_cast<size_t>(n_het), static_cast<size_t>(4)});
     dim.delx.set({static_cast<size_t>(n_age), static_cast<size_t>(n_het), static_cast<size_t>(n_lev), static_cast<size_t>(4)});
     dim.iv_hist.set({static_cast<size_t>(n_lag)});
@@ -1008,12 +990,6 @@ public:
     dust2::r::read_real_array(parameters, dim.fv, ivm_f.data(), "ivm_f", true);
     std::vector<real_type> bv0(dim.fv.size);
     dust2::r::read_real_array(parameters, dim.fv, bv0.data(), "bv0", true);
-    std::vector<real_type> oP0(dim.cR.size);
-    for (size_t i = 1; i <= dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= dim.cR.dim[1]; ++j) {
-        oP0[i - 1 + (j - 1) * dim.cR.mult[1]] = 0;
-      }
-    }
     std::vector<real_type> S0(dim.S0.size);
     dust2::r::read_real_array(parameters, dim.S0, S0.data(), "S0", true);
     std::vector<real_type> P0(dim.S0.size);
@@ -1099,7 +1075,7 @@ public:
       {"ID", std::vector<size_t>(dim.IB.dim.begin(), dim.IB.dim.end())},
       {"VC", std::vector<size_t>(dim.oTd.dim.begin(), dim.oTd.dim.end())},
       {"IVA", std::vector<size_t>(dim.IVAn.dim.begin(), dim.IVAn.dim.end())},
-      {"VV", std::vector<size_t>(dim.oT7.dim.begin(), dim.oT7.dim.end())},
+      {"VV", std::vector<size_t>(dim.oTv.dim.begin(), dim.oTv.dim.end())},
       {"p0", std::vector<size_t>(dim.p0n.dim.begin(), dim.p0n.dim.end())},
       {"MI", std::vector<size_t>(dim.MI.dim.begin(), dim.MI.dim.end())},
       {"iv_hist", std::vector<size_t>(dim.iv_hist.dim.begin(), dim.iv_hist.dim.end())},
@@ -1108,7 +1084,7 @@ public:
       {"rd_hist", std::vector<size_t>(dim.rt_hist.dim.begin(), dim.rt_hist.dim.end())}
     };
     odin.packing.state.copy_offset(odin.offset.state.begin());
-    return shared_state{odin, dim, tiny, n_age, n_het, K, n_lev, n_z, n_v, n_lag, lag_g, d_mos, n_res, n_tt, n_nb, mu, n_inv, du_inv, tail_nb, lzK, fvK, ivK, mu_s, cDD, cDA, cDU, cDS, cAA, cAU, cAS, cUU, cUS, cTT, cTP, cTS, cPP, cPS, eB, eC, eD, ub, uc, ud, refB, refC, refD, frcB, frcC, frcD, n_pad, n_cb, b0, b1, IB0, kB, phi0, phi1, IC0, kC, PM, d1, ID0, kD, cD, cU, cT, g1, a_k, mu0, mv0, surv0, seas_t0, sw_on, sw_thr, sw_del, sw_mic, fitness, ica_var, n_q, mT_, mP_, vT_, vP_, imm_state, th0, th1, IV0, kV, PVM, eV, uv, refV, frcV, sev_rr, sev_sc, Sv0, Ev0, Iv0, inc0, rt0, rd0, tail_r, seas, ez, r_age, th, fd, icm_f, ps_res, mask20, w_u5, w_210, w_ad, het_wt, wb, wr, nn, cn, ln, inv_n, fdn, lz, fvl, wa_res, wn_res, ivl, p1_tab, inv_tab, tt, ft_v, rdt_v, mic_v, nad_v, pf, zq, wq, fv, ivm_f, bv0, oP0, S0, P0, IB_0, ICA_0, ID_0, VC_0, IVA_0, VV_0, p0_0, MI_0, a0, b0_, bD0, An0, Bn0, interpolate_ft, interpolate_rdt, interpolate_mic_in, interpolate_nad};
+    return shared_state{odin, dim, tiny, n_age, n_het, K, n_lev, n_z, n_v, n_lag, lag_g, d_mos, n_res, n_tt, n_nb, mu, n_inv, du_inv, tail_nb, lzK, fvK, ivK, mu_s, cDD, cDA, cDU, cDS, cAA, cAU, cAS, cUU, cUS, cTT, cTP, cTS, cPP, cPS, eB, eC, eD, ub, uc, ud, refB, refC, refD, frcB, frcC, frcD, n_pad, n_cb, b0, b1, IB0, kB, phi0, phi1, IC0, kC, PM, d1, ID0, kD, cD, cU, cT, g1, a_k, mu0, mv0, surv0, seas_t0, sw_on, sw_thr, sw_del, sw_mic, fitness, ica_var, n_q, mT_, mP_, vT_, vP_, n_look, imm_state, th0, th1, IV0, kV, PVM, eV, uv, refV, frcV, sev_rr, sev_sc, Sv0, Ev0, Iv0, inc0, rt0, rd0, tail_r, seas, ez, r_age, th, fd, icm_f, ps_res, mask20, w_u5, w_210, w_ad, het_wt, wb, wr, nn, cn, ln, inv_n, fdn, lz, fvl, wa_res, wn_res, ivl, p1_tab, inv_tab, tt, ft_v, rdt_v, mic_v, nad_v, pf, zq, wq, fv, ivm_f, bv0, S0, P0, IB_0, ICA_0, ID_0, VC_0, IVA_0, VV_0, p0_0, MI_0, a0, b0_, bD0, An0, Bn0, interpolate_ft, interpolate_rdt, interpolate_mic_in, interpolate_nad};
   }
   static internal_state build_internal(const shared_state& shared) {
     std::vector<real_type> Xtot(shared.dim.Xtot.size);
@@ -1267,15 +1243,13 @@ public:
     std::vector<real_type> rV(shared.dim.rB.size);
     std::vector<real_type> sYv(shared.dim.sYv.size);
     std::vector<real_type> cR(shared.dim.cR.size);
-    std::vector<real_type> oT0(shared.dim.cR.size);
     std::vector<real_type> cpb(shared.dim.cpp.size);
     std::vector<real_type> cvb(shared.dim.cvb.size);
     std::vector<real_type> bz(shared.dim.bz.size);
     std::vector<real_type> ICAn(shared.dim.elig.size);
     std::vector<real_type> IDn(shared.dim.elig.size);
     std::vector<real_type> IVAn(shared.dim.IVAn.size);
-    std::vector<real_type> oT1(shared.dim.cR.size);
-    std::vector<real_type> oP1(shared.dim.cR.size);
+    std::vector<real_type> oTP(shared.dim.oTP.size);
     std::vector<real_type> phq(shared.dim.phq_p.size);
     std::vector<real_type> phqs(shared.dim.Xrs.size);
     std::vector<real_type> th_a(shared.dim.cvb.size);
@@ -1284,23 +1258,25 @@ public:
     std::vector<real_type> dICA(shared.dim.elig.size);
     std::vector<real_type> dID(shared.dim.elig.size);
     std::vector<real_type> dIVA(shared.dim.IVAn.size);
-    std::vector<real_type> oT2(shared.dim.cR.size);
-    std::vector<real_type> oP2(shared.dim.cR.size);
+    std::vector<real_type> oTd(shared.dim.oTd.size);
+    std::vector<real_type> oPd(shared.dim.oTd.size);
+    std::vector<real_type> oTv(shared.dim.oTv.size);
+    std::vector<real_type> oPv(shared.dim.oTv.size);
     std::vector<real_type> phi(shared.dim.eir_d.size);
     std::vector<real_type> xphqs(shared.dim.Xrs.size);
     std::vector<real_type> ths(shared.dim.sYv.size);
     std::vector<real_type> ICAf(shared.dim.elig.size);
     std::vector<real_type> IDf(shared.dim.elig.size);
     std::vector<real_type> IVAf(shared.dim.IVAn.size);
-    std::vector<real_type> oT3(shared.dim.cR.size);
-    std::vector<real_type> oP3(shared.dim.cR.size);
+    std::vector<real_type> ERt(shared.dim.oTd.size);
+    std::vector<real_type> ERv(shared.dim.oTv.size);
     std::vector<real_type> phs(shared.dim.phs.size);
     std::vector<real_type> rhs(shared.dim.phs.size);
     std::vector<real_type> inICA(shared.dim.elig.size);
     std::vector<real_type> inID(shared.dim.elig.size);
     std::vector<real_type> inIVA(shared.dim.IVAn.size);
-    std::vector<real_type> oT4(shared.dim.cR.size);
-    std::vector<real_type> oP4(shared.dim.cR.size);
+    std::vector<real_type> VRt(shared.dim.oTd.size);
+    std::vector<real_type> VRv(shared.dim.oTv.size);
     std::vector<real_type> sev(shared.dim.inf_x.size);
     std::vector<real_type> dth(shared.dim.inf_x.size);
     std::vector<real_type> cN1b(shared.dim.mNA.size);
@@ -1312,8 +1288,8 @@ public:
     std::vector<real_type> cNqA(shared.dim.cN1B.size);
     std::vector<real_type> cNqB(shared.dim.cN1B.size);
     std::vector<real_type> rz(shared.dim.rz.size);
-    std::vector<real_type> oT5(shared.dim.cR.size);
-    std::vector<real_type> oP5(shared.dim.cR.size);
+    std::vector<real_type> fano(shared.dim.oTd.size);
+    std::vector<real_type> fanv(shared.dim.oTv.size);
     std::vector<real_type> clin(shared.dim.inf_x.size);
     std::vector<real_type> u5s(shared.dim.inf_x.size);
     std::vector<real_type> u5d(shared.dim.inf_x.size);
@@ -1325,8 +1301,8 @@ public:
     std::vector<real_type> clS(shared.dim.clS.size);
     std::vector<real_type> clA(shared.dim.clS.size);
     std::vector<real_type> ncz(shared.dim.clS.size);
-    std::vector<real_type> oT6(shared.dim.cR.size);
-    std::vector<real_type> oP6(shared.dim.cR.size);
+    std::vector<real_type> VCn(shared.dim.oTd.size);
+    std::vector<real_type> VVn(shared.dim.oTv.size);
     std::vector<real_type> clin_d(shared.dim.inf_x.size);
     std::vector<real_type> u5c(shared.dim.inf_x.size);
     std::vector<real_type> Ya(shared.dim.Ya.size);
@@ -1339,10 +1315,8 @@ public:
     std::vector<real_type> Y1(shared.dim.Y1.size);
     std::vector<real_type> Y2(shared.dim.Y1.size);
     std::vector<real_type> Y4(shared.dim.Y1.size);
-    std::vector<real_type> oTd(shared.dim.oTd.size);
-    std::vector<real_type> oPd(shared.dim.oTd.size);
-    std::vector<real_type> oT7(shared.dim.oT7.size);
-    std::vector<real_type> oP7(shared.dim.oT7.size);
+    std::vector<real_type> dVC(shared.dim.oTd.size);
+    std::vector<real_type> dVV(shared.dim.oTv.size);
     std::vector<real_type> dl(shared.dim.dl.size);
     std::vector<real_type> ma(shared.dim.dl.size);
     std::vector<real_type> mb(shared.dim.dl.size);
@@ -1351,66 +1325,46 @@ public:
     std::vector<real_type> yY(shared.dim.aT.size);
     std::vector<real_type> fvD(shared.dim.dtA.size);
     std::vector<real_type> fvA(shared.dim.dtA.size);
-    std::vector<real_type> ERt(shared.dim.oTd.size);
-    std::vector<real_type> oT8(shared.dim.oT7.size);
-    std::vector<real_type> oP8(shared.dim.oT7.size);
+    std::vector<real_type> VCf(shared.dim.oTd.size);
+    std::vector<real_type> VVf(shared.dim.oTv.size);
     std::vector<real_type> zl(shared.dim.dl.size);
     std::vector<real_type> mY(shared.dim.aT.size);
     std::vector<real_type> nbA(shared.dim.aT.size);
     std::vector<real_type> WI(shared.dim.WI.size);
-    std::vector<real_type> VRt(shared.dim.oTd.size);
-    std::vector<real_type> oT9(shared.dim.oT7.size);
-    std::vector<real_type> oP9(shared.dim.oT7.size);
+    std::vector<real_type> inVC(shared.dim.oTd.size);
+    std::vector<real_type> inVV(shared.dim.oTv.size);
     std::vector<real_type> izl(shared.dim.dl.size);
     std::vector<real_type> nbY(shared.dim.aT.size);
     std::vector<real_type> aKg(shared.dim.aT.size);
-    std::vector<real_type> fano(shared.dim.oTd.size);
-    std::vector<real_type> oT10(shared.dim.oT7.size);
-    std::vector<real_type> oP10(shared.dim.oT7.size);
     std::vector<real_type> p1(shared.dim.dl.size);
     std::vector<real_type> gT(shared.dim.aT.size);
     std::vector<real_type> mKt(shared.dim.aT.size);
     std::vector<real_type> sT(shared.dim.aT.size);
-    std::vector<real_type> VCn(shared.dim.oTd.size);
-    std::vector<real_type> oT11(shared.dim.oT7.size);
-    std::vector<real_type> oP11(shared.dim.oT7.size);
     std::vector<real_type> fa(shared.dim.dl.size);
     std::vector<real_type> fdd(shared.dim.dl.size);
     std::vector<real_type> aK(shared.dim.aT.size);
     std::vector<real_type> eT(shared.dim.aT.size);
-    std::vector<real_type> dVC(shared.dim.oTd.size);
-    std::vector<real_type> oTv(shared.dim.oT7.size);
-    std::vector<real_type> oPv(shared.dim.oT7.size);
     std::vector<real_type> bK(shared.dim.aT.size);
     std::vector<real_type> e1T(shared.dim.aT.size);
     std::vector<real_type> lvA(shared.dim.aT.size);
-    std::vector<real_type> VCf(shared.dim.oTd.size);
-    std::vector<real_type> ERv(shared.dim.oT7.size);
     std::vector<real_type> dK(shared.dim.aT.size);
     std::vector<real_type> bH(shared.dim.aT.size);
     std::vector<real_type> e2T(shared.dim.aT.size);
     std::vector<real_type> w1(shared.dim.aT.size);
-    std::vector<real_type> inVC(shared.dim.oTd.size);
-    std::vector<real_type> VRv(shared.dim.oT7.size);
     std::vector<real_type> zK(shared.dim.aT.size);
     std::vector<real_type> w2(shared.dim.aT.size);
     std::vector<real_type> f_tail(shared.dim.aT.size);
-    std::vector<real_type> fanv(shared.dim.oT7.size);
     std::vector<real_type> izK(shared.dim.aT.size);
     std::vector<real_type> cH(shared.dim.aT.size);
-    std::vector<real_type> VVn(shared.dim.oT7.size);
     std::vector<real_type> p1K(shared.dim.aT.size);
     std::vector<real_type> ZA(shared.dim.ZA.size);
-    std::vector<real_type> dVV(shared.dim.oT7.size);
     std::vector<real_type> f_low(shared.dim.aT.size);
     std::vector<real_type> f_down(shared.dim.aT.size);
     std::vector<real_type> C1(shared.dim.aT.size);
-    std::vector<real_type> VVf(shared.dim.oT7.size);
     std::vector<real_type> Za(shared.dim.Za.size);
     std::vector<real_type> Zb(shared.dim.Za.size);
     std::vector<real_type> Zd(shared.dim.Za.size);
     std::vector<real_type> ZB(shared.dim.ZA.size);
-    std::vector<real_type> inVV(shared.dim.oT7.size);
     std::vector<real_type> fq(shared.dim.fq.size);
     std::vector<real_type> sq(shared.dim.fq.size);
     std::vector<real_type> zc(shared.dim.zc.size);
@@ -1421,7 +1375,7 @@ public:
     std::vector<real_type> mq(shared.dim.mq.size);
     std::vector<real_type> mWf(shared.dim.mW.size);
     std::vector<real_type> inMI(shared.dim.mW.size);
-    return internal_state{Xtot, qc, BAs, AAs, mT, yT, mK1, Npop, xs, ICAs, eir_d, delx, nbT, xK1, stx, sdx, inf_x, mI, ICAx, N20, IVAx, pbite, cvq, q06, deaths, elig, stay, btT, uT, nstr, u5n, n210, eirx, adn, ade, pfT, ICAm, IVAm, cbB, lsq, dvs, msrc, qdet, m16, msv, q0s, iuT, adb, rB, Xr, Vw, qdU, cA, s16, m1s, fvb, inw, eiT, micro, wXr, binf, cvs, V1, fva, dtA, dtD, IBn, contr, xT, pcr, m210, sXr, h, lss, k9, dIB, delt, rtx, p210, cbC, cbD, cbV, Xq, cpp, Xrs, a9, b9, hst, mN, aN, cN, bW, cW, bU, cU2, mD, cDd, Ga, mNA, mNU, aNA, aNU, cNA, cNU, GB, GA, Su, hs6, IBf, p0n, hh, rdx, inf_m, phq_p, wXrs, Yg, N1b, N1d, Nqa, Nqb, Nqd, Gb, Gd, N1B, NqA, NqB, a_u, b_u, d_u, An_u, Bn_u, Xu, uM, inIB, dp0, u5x, phi_p, sXrs, Yv, Sn, Pn, Y3, Y5, Y6, p0f, pT, Xqs, wYv, Sy, Py, inp0, pbc, rD, rV, sYv, cR, oT0, cpb, cvb, bz, ICAn, IDn, IVAn, oT1, oP1, phq, phqs, th_a, thq, diz, dICA, dID, dIVA, oT2, oP2, phi, xphqs, ths, ICAf, IDf, IVAf, oT3, oP3, phs, rhs, inICA, inID, inIVA, oT4, oP4, sev, dth, cN1b, cN1d, cNqa, cNqb, cNqd, cN1B, cNqA, cNqB, rz, oT5, oP5, clin, u5s, u5d, Va, Vb, Vd, VA, VB, clS, clA, ncz, oT6, oP6, clin_d, u5c, Ya, Yb, Yd, YA, YB, Vas, Vbs, Y1, Y2, Y4, oTd, oPd, oT7, oP7, dl, ma, mb, aT, bT, yY, fvD, fvA, ERt, oT8, oP8, zl, mY, nbA, WI, VRt, oT9, oP9, izl, nbY, aKg, fano, oT10, oP10, p1, gT, mKt, sT, VCn, oT11, oP11, fa, fdd, aK, eT, dVC, oTv, oPv, bK, e1T, lvA, VCf, ERv, dK, bH, e2T, w1, inVC, VRv, zK, w2, f_tail, fanv, izK, cH, VVn, p1K, ZA, dVV, f_low, f_down, C1, VVf, Za, Zb, Zd, ZB, inVV, fq, sq, zc, lq, mW, lam, dmW, mq, mWf, inMI};
+    return internal_state{Xtot, qc, BAs, AAs, mT, yT, mK1, Npop, xs, ICAs, eir_d, delx, nbT, xK1, stx, sdx, inf_x, mI, ICAx, N20, IVAx, pbite, cvq, q06, deaths, elig, stay, btT, uT, nstr, u5n, n210, eirx, adn, ade, pfT, ICAm, IVAm, cbB, lsq, dvs, msrc, qdet, m16, msv, q0s, iuT, adb, rB, Xr, Vw, qdU, cA, s16, m1s, fvb, inw, eiT, micro, wXr, binf, cvs, V1, fva, dtA, dtD, IBn, contr, xT, pcr, m210, sXr, h, lss, k9, dIB, delt, rtx, p210, cbC, cbD, cbV, Xq, cpp, Xrs, a9, b9, hst, mN, aN, cN, bW, cW, bU, cU2, mD, cDd, Ga, mNA, mNU, aNA, aNU, cNA, cNU, GB, GA, Su, hs6, IBf, p0n, hh, rdx, inf_m, phq_p, wXrs, Yg, N1b, N1d, Nqa, Nqb, Nqd, Gb, Gd, N1B, NqA, NqB, a_u, b_u, d_u, An_u, Bn_u, Xu, uM, inIB, dp0, u5x, phi_p, sXrs, Yv, Sn, Pn, Y3, Y5, Y6, p0f, pT, Xqs, wYv, Sy, Py, inp0, pbc, rD, rV, sYv, cR, cpb, cvb, bz, ICAn, IDn, IVAn, oTP, phq, phqs, th_a, thq, diz, dICA, dID, dIVA, oTd, oPd, oTv, oPv, phi, xphqs, ths, ICAf, IDf, IVAf, ERt, ERv, phs, rhs, inICA, inID, inIVA, VRt, VRv, sev, dth, cN1b, cN1d, cNqa, cNqb, cNqd, cN1B, cNqA, cNqB, rz, fano, fanv, clin, u5s, u5d, Va, Vb, Vd, VA, VB, clS, clA, ncz, VCn, VVn, clin_d, u5c, Ya, Yb, Yd, YA, YB, Vas, Vbs, Y1, Y2, Y4, dVC, dVV, dl, ma, mb, aT, bT, yY, fvD, fvA, VCf, VVf, zl, mY, nbA, WI, inVC, inVV, izl, nbY, aKg, p1, gT, mKt, sT, fa, fdd, aK, eT, bK, e1T, lvA, dK, bH, e2T, w1, zK, w2, f_tail, izK, cH, p1K, ZA, f_low, f_down, C1, Za, Zb, Zd, ZB, fq, sq, zc, lq, mW, lam, dmW, mq, mWf, inMI};
   }
   static void update_shared(cpp11::list parameters, shared_state& shared) {
     shared.mu = dust2::r::read_real(parameters, "mu", shared.mu);
@@ -1635,9 +1589,9 @@ public:
         state[i - 1 + (j - 1) * shared.dim.IVAn.mult[1] + shared.odin.offset.state[48]] = shared.IVA_0[i - 1 + (j - 1) * shared.dim.S0.mult[1]];
       }
     }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        state[i - 1 + (j - 1) * shared.dim.oT7.mult[1] + shared.odin.offset.state[49]] = shared.VV_0[i - 1 + (j - 1) * shared.dim.S0.mult[1]];
+    for (size_t i = 1; i <= shared.dim.oTv.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTv.dim[1]; ++j) {
+        state[i - 1 + (j - 1) * shared.dim.oTv.mult[1] + shared.odin.offset.state[49]] = shared.VV_0[i - 1 + (j - 1) * shared.dim.S0.mult[1]];
       }
     }
     for (size_t i = 1; i <= shared.dim.p0n.dim[0]; ++i) {
@@ -2146,7 +2100,7 @@ public:
     }
     for (size_t i = 1; i <= shared.dim.cvb.dim[0]; ++i) {
       for (size_t j = 1; j <= shared.dim.cvb.dim[1]; ++j) {
-        internal.V1[i - 1 + (j - 1) * shared.dim.cvb.mult[1]] = monty::math::max<real_type>(((VV[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] + monty::math::pow<real_type>(internal.IVAx[i - 1 + (j - 1) * shared.dim.IVAx.mult[1]], 2)) * internal.Npop[i - 1 + (j - 1) * shared.dim.Npop.mult[1]] - dust2::array::sum<real_type>(internal.s16.data(), shared.dim.q06, {i - 1, i - 1}, {j - 1, j - 1}, {0, shared.dim.q06.dim[2] - 1})) / (internal.Npop[i - 1 + (j - 1) * shared.dim.Npop.mult[1]] * internal.qc[i - 1 + (j - 1) * shared.dim.cvb.mult[1]] + shared.tiny), static_cast<real_type>(9.9999999999999998e-13));
+        internal.V1[i - 1 + (j - 1) * shared.dim.cvb.mult[1]] = monty::math::max<real_type>(((VV[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] + monty::math::pow<real_type>(internal.IVAx[i - 1 + (j - 1) * shared.dim.IVAx.mult[1]], 2)) * internal.Npop[i - 1 + (j - 1) * shared.dim.Npop.mult[1]] - dust2::array::sum<real_type>(internal.s16.data(), shared.dim.q06, {i - 1, i - 1}, {j - 1, j - 1}, {0, shared.dim.q06.dim[2] - 1})) / (internal.Npop[i - 1 + (j - 1) * shared.dim.Npop.mult[1]] * internal.qc[i - 1 + (j - 1) * shared.dim.cvb.mult[1]] + shared.tiny), static_cast<real_type>(9.9999999999999998e-13));
       }
     }
     for (size_t i = 1; i <= shared.dim.fva.dim[0]; ++i) {
@@ -2829,11 +2783,6 @@ public:
         internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.h[i - 1 + (j - 1) * shared.dim.eir_d.mult[1]] * internal.pT[i - 1 + (j - 1) * shared.dim.rB.mult[1]] + internal.pfT[i - 1];
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oT0[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.pT[i - 1 + (j - 1) * shared.dim.rB.mult[1]];
-      }
-    }
     for (size_t i = 1; i <= shared.dim.cpp.dim[0]; ++i) {
       for (size_t j = 1; j <= shared.dim.cpp.dim[1]; ++j) {
         internal.cpb[i - 1 + (j - 1) * shared.dim.cpp.mult[1]] = ICM0 * shared.icm_f[i - 1] + internal.pbc[i - 1 + (j - 1) * shared.dim.eir_d.mult[1]];
@@ -2874,14 +2823,20 @@ public:
         internal.IVAn[i - 1 + (j - 1) * shared.dim.IVAn.mult[1]] = shared.eV * IVA[i - 1 + (j - 1) * shared.dim.IVAn.mult[1]] + internal.h[i - 1 + (j - 1) * shared.dim.eir_d.mult[1]] * internal.elig[i - 1 + (j - 1) * shared.dim.elig.mult[1]] * internal.rV[i - 1 + (j - 1) * shared.dim.rB.mult[1]];
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oT1[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.oT0[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTT + (1 - internal.oT0[i - 1 + (j - 1) * shared.dim.cR.mult[1]] - shared.oP0[i - 1 + (j - 1) * shared.dim.cR.mult[1]]) * internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
+    for (size_t i = 1; i <= shared.dim.oTP.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTP.dim[1]; ++j) {
+        for (size_t l = 1; l <= shared.dim.oTP.dim[3]; ++l) {
+          internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (l - 1) * shared.dim.oTP.mult[3]] = (l == 1 ? internal.pT[i - 1 + (j - 1) * shared.dim.rB.mult[1]] : 0);
+        }
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oP1[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = shared.oP0[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cPP + internal.oT0[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTP;
+    for (size_t i = 1; i <= shared.dim.oTP.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTP.dim[1]; ++j) {
+        for (size_t k = 2; k <= static_cast<size_t>(shared.n_look); ++k) {
+          for (size_t l = 1; l <= shared.dim.oTP.dim[3]; ++l) {
+            internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (k - 1) * shared.dim.oTP.mult[2] + (l - 1) * shared.dim.oTP.mult[3]] = (l == 1 ? internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (k - 1 - 1) * shared.dim.oTP.mult[2]] * shared.cTT + (1 - internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (k - 1 - 1) * shared.dim.oTP.mult[2]] - internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (k - 1 - 1) * shared.dim.oTP.mult[2] + shared.dim.oTP.mult[3]]) * internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]] : internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (k - 1 - 1) * shared.dim.oTP.mult[2] + shared.dim.oTP.mult[3]] * shared.cPP + internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (k - 1 - 1) * shared.dim.oTP.mult[2]] * shared.cTP);
+          }
+        }
       }
     }
     for (size_t i = 1; i <= shared.dim.phq_p.dim[0]; ++i) {
@@ -2936,14 +2891,24 @@ public:
         internal.dIVA[i - 1 + (j - 1) * shared.dim.IVAn.mult[1]] = (shared.th[i - 1] > 0 ? internal.IVAn[i - 1 + (j - 1) * shared.dim.IVAn.mult[1]] - internal.IVAn[i - 1 - 1 + (j - 1) * shared.dim.IVAn.mult[1]] : 0);
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oT2[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.oT1[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTT + (1 - internal.oT1[i - 1 + (j - 1) * shared.dim.cR.mult[1]] - internal.oP1[i - 1 + (j - 1) * shared.dim.cR.mult[1]]) * internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
+    for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
+        internal.oTd[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = (1 - shared.frcC) * internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (shared.refC + 1 - 1) * shared.dim.oTP.mult[2]] + shared.frcC * internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (shared.refC + 2 - 1) * shared.dim.oTP.mult[2]];
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oP2[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.oP1[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cPP + internal.oT1[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTP;
+    for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
+        internal.oPd[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = (1 - shared.frcC) * internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (shared.refC + 1 - 1) * shared.dim.oTP.mult[2] + shared.dim.oTP.mult[3]] + shared.frcC * internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (shared.refC + 2 - 1) * shared.dim.oTP.mult[2] + shared.dim.oTP.mult[3]];
+      }
+    }
+    for (size_t i = 1; i <= shared.dim.oTv.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTv.dim[1]; ++j) {
+        internal.oTv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] = (1 - shared.frcV) * internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (shared.refV + 1 - 1) * shared.dim.oTP.mult[2]] + shared.frcV * internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (shared.refV + 2 - 1) * shared.dim.oTP.mult[2]];
+      }
+    }
+    for (size_t i = 1; i <= shared.dim.oTv.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTv.dim[1]; ++j) {
+        internal.oPv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] = (1 - shared.frcV) * internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (shared.refV + 1 - 1) * shared.dim.oTP.mult[2] + shared.dim.oTP.mult[3]] + shared.frcV * internal.oTP[i - 1 + (j - 1) * shared.dim.oTP.mult[1] + (shared.refV + 2 - 1) * shared.dim.oTP.mult[2] + shared.dim.oTP.mult[3]];
       }
     }
     for (size_t i = 1; i <= shared.dim.eir_d.dim[0]; ++i) {
@@ -2982,14 +2947,14 @@ public:
         internal.IVAf[i - 1 + (j - 1) * shared.dim.IVAn.mult[1]] = internal.IVAn[i - 1 + (j - 1) * shared.dim.IVAn.mult[1]] + ((internal.dIVA[i - 1 + (j - 1) * shared.dim.IVAn.mult[1]] < 0 ? monty::math::max<real_type>(shared.th[i - 1] * internal.dIVA[i - 1 + (j - 1) * shared.dim.IVAn.mult[1]], -static_cast<real_type>(0.5) * internal.IVAn[i - 1 + (j - 1) * shared.dim.IVAn.mult[1]]) : shared.th[i - 1] * internal.dIVA[i - 1 + (j - 1) * shared.dim.IVAn.mult[1]]));
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oT3[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.oT2[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTT + (1 - internal.oT2[i - 1 + (j - 1) * shared.dim.cR.mult[1]] - internal.oP2[i - 1 + (j - 1) * shared.dim.cR.mult[1]]) * internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
+    for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
+        internal.ERt[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = internal.oTd[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] * (shared.mT_ + shared.mP_) + internal.oPd[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] * shared.mP_;
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oP3[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.oP2[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cPP + internal.oT2[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTP;
+    for (size_t i = 1; i <= shared.dim.oTv.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTv.dim[1]; ++j) {
+        internal.ERv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] = internal.oTv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] * (shared.mT_ + shared.mP_) + internal.oPv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] * shared.mP_;
       }
     }
     for (size_t i = 1; i <= shared.dim.phs.dim[0]; ++i) {
@@ -3021,14 +2986,14 @@ public:
         internal.inIVA[i - 1 + (j - 1) * shared.dim.IVAn.mult[1]] = (i == 1 ? 0 : internal.IVAf[i - 1 - 1 + (j - 1) * shared.dim.IVAn.mult[1]]);
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oT4[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.oT3[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTT + (1 - internal.oT3[i - 1 + (j - 1) * shared.dim.cR.mult[1]] - internal.oP3[i - 1 + (j - 1) * shared.dim.cR.mult[1]]) * internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
+    for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
+        internal.VRt[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = internal.oTd[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] * (shared.vT_ + shared.vP_ + monty::math::pow<real_type>((shared.mT_ + shared.mP_), 2)) + internal.oPd[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] * (shared.vP_ + monty::math::pow<real_type>(shared.mP_, 2)) - monty::math::pow<real_type>(internal.ERt[i - 1 + (j - 1) * shared.dim.oTd.mult[1]], 2);
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oP4[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.oP3[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cPP + internal.oT3[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTP;
+    for (size_t i = 1; i <= shared.dim.oTv.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTv.dim[1]; ++j) {
+        internal.VRv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] = internal.oTv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] * (shared.vT_ + shared.vP_ + monty::math::pow<real_type>((shared.mT_ + shared.mP_), 2)) + internal.oPv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] * (shared.vP_ + monty::math::pow<real_type>(shared.mP_, 2)) - monty::math::pow<real_type>(internal.ERv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]], 2);
       }
     }
     for (size_t i = 1; i <= shared.dim.inf_x.dim[0]; ++i) {
@@ -3115,14 +3080,14 @@ public:
         }
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oT5[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.oT4[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTT + (1 - internal.oT4[i - 1 + (j - 1) * shared.dim.cR.mult[1]] - internal.oP4[i - 1 + (j - 1) * shared.dim.cR.mult[1]]) * internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
+    for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
+        internal.fano[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = (internal.VRt[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] + (1 - internal.hh[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]) / monty::math::pow<real_type>(internal.hh[i - 1 + (j - 1) * shared.dim.oTd.mult[1]], 2)) / monty::math::pow<real_type>((shared.uc + internal.ERt[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] + 1 / internal.hh[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]), 2);
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oP5[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.oP4[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cPP + internal.oT4[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTP;
+    for (size_t i = 1; i <= shared.dim.oTv.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTv.dim[1]; ++j) {
+        internal.fanv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] = (internal.VRv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] + (1 - internal.hh[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]) / monty::math::pow<real_type>(internal.hh[i - 1 + (j - 1) * shared.dim.oTd.mult[1]], 2)) / monty::math::pow<real_type>((shared.uv + internal.ERv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] + 1 / internal.hh[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]), 2);
       }
     }
     for (size_t i = 1; i <= shared.dim.inf_x.dim[0]; ++i) {
@@ -3285,14 +3250,14 @@ public:
         }
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oT6[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.oT5[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTT + (1 - internal.oT5[i - 1 + (j - 1) * shared.dim.cR.mult[1]] - internal.oP5[i - 1 + (j - 1) * shared.dim.cR.mult[1]]) * internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
+    for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
+        internal.VCn[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = monty::math::pow<real_type>(shared.eC, 2) * VC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] + internal.h[i - 1 + (j - 1) * shared.dim.eir_d.mult[1]] * internal.elig[i - 1 + (j - 1) * shared.dim.elig.mult[1]] * internal.pbc[i - 1 + (j - 1) * shared.dim.eir_d.mult[1]] * internal.fano[i - 1 + (j - 1) * shared.dim.oTd.mult[1]];
       }
     }
-    for (size_t i = 1; i <= shared.dim.cR.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.cR.dim[1]; ++j) {
-        internal.oP6[i - 1 + (j - 1) * shared.dim.cR.mult[1]] = internal.oP5[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cPP + internal.oT5[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTP;
+    for (size_t i = 1; i <= shared.dim.oTv.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTv.dim[1]; ++j) {
+        internal.VVn[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] = monty::math::pow<real_type>(shared.eV, 2) * VV[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] + internal.h[i - 1 + (j - 1) * shared.dim.eir_d.mult[1]] * internal.elig[i - 1 + (j - 1) * shared.dim.elig.mult[1]] * internal.rV[i - 1 + (j - 1) * shared.dim.rB.mult[1]] * internal.fanv[i - 1 + (j - 1) * shared.dim.oTv.mult[1]];
       }
     }
     for (size_t i = 1; i <= shared.dim.inf_x.dim[0]; ++i) {
@@ -3414,22 +3379,12 @@ public:
     }
     for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
       for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
-        internal.oTd[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = (1 - shared.frcC) * internal.oT5[i - 1 + (j - 1) * shared.dim.cR.mult[1]] + shared.frcC * internal.oT6[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
+        internal.dVC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = (shared.th[i - 1] > 0 ? internal.VCn[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] - internal.VCn[i - 1 - 1 + (j - 1) * shared.dim.oTd.mult[1]] : 0);
       }
     }
-    for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
-        internal.oPd[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = (1 - shared.frcC) * internal.oP5[i - 1 + (j - 1) * shared.dim.cR.mult[1]] + shared.frcC * internal.oP6[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.oT7[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.oT6[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTT + (1 - internal.oT6[i - 1 + (j - 1) * shared.dim.cR.mult[1]] - internal.oP6[i - 1 + (j - 1) * shared.dim.cR.mult[1]]) * internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.oP7[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.oP6[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cPP + internal.oT6[i - 1 + (j - 1) * shared.dim.cR.mult[1]] * shared.cTP;
+    for (size_t i = 1; i <= shared.dim.oTv.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTv.dim[1]; ++j) {
+        internal.dVV[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] = (shared.th[i - 1] > 0 ? internal.VVn[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] - internal.VVn[i - 1 - 1 + (j - 1) * shared.dim.oTv.mult[1]] : 0);
       }
     }
     for (size_t i = 1; i <= shared.dim.dl.dim[0]; ++i) {
@@ -3492,17 +3447,12 @@ public:
     }
     for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
       for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
-        internal.ERt[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = internal.oTd[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] * (shared.mT_ + shared.mP_) + internal.oPd[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] * shared.mP_;
+        internal.VCf[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = internal.VCn[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] + ((internal.dVC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] < 0 ? monty::math::max<real_type>(shared.th[i - 1] * internal.dVC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]], -static_cast<real_type>(0.5) * internal.VCn[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]) : shared.th[i - 1] * internal.dVC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]));
       }
     }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.oT8[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.oT7[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.cTT + (1 - internal.oT7[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] - internal.oP7[i - 1 + (j - 1) * shared.dim.oT7.mult[1]]) * internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.oP8[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.oP7[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.cPP + internal.oT7[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.cTP;
+    for (size_t i = 1; i <= shared.dim.oTv.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTv.dim[1]; ++j) {
+        internal.VVf[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] = internal.VVn[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] + ((internal.dVV[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] < 0 ? monty::math::max<real_type>(shared.th[i - 1] * internal.dVV[i - 1 + (j - 1) * shared.dim.oTv.mult[1]], -static_cast<real_type>(0.5) * internal.VVn[i - 1 + (j - 1) * shared.dim.oTv.mult[1]]) : shared.th[i - 1] * internal.dVV[i - 1 + (j - 1) * shared.dim.oTv.mult[1]]));
       }
     }
     for (size_t i = 1; i <= shared.dim.dl.dim[0]; ++i) {
@@ -3572,17 +3522,12 @@ public:
     }
     for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
       for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
-        internal.VRt[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = internal.oTd[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] * (shared.vT_ + shared.vP_ + monty::math::pow<real_type>((shared.mT_ + shared.mP_), 2)) + internal.oPd[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] * (shared.vP_ + monty::math::pow<real_type>(shared.mP_, 2)) - monty::math::pow<real_type>(internal.ERt[i - 1 + (j - 1) * shared.dim.oTd.mult[1]], 2);
+        internal.inVC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = (i == 1 ? 0 : internal.VCf[i - 1 - 1 + (j - 1) * shared.dim.oTd.mult[1]]);
       }
     }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.oT9[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.oT8[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.cTT + (1 - internal.oT8[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] - internal.oP8[i - 1 + (j - 1) * shared.dim.oT7.mult[1]]) * internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.oP9[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.oP8[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.cPP + internal.oT8[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.cTP;
+    for (size_t i = 1; i <= shared.dim.oTv.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTv.dim[1]; ++j) {
+        internal.inVV[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] = (i == 1 ? 0 : internal.VVf[i - 1 - 1 + (j - 1) * shared.dim.oTv.mult[1]]);
       }
     }
     for (size_t i = 1; i <= shared.dim.dl.dim[0]; ++i) {
@@ -3606,21 +3551,6 @@ public:
         for (size_t k = 1; k <= shared.dim.aT.dim[2]; ++k) {
           internal.aKg[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] = (shared.tail_nb == 0 ? internal.aT[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] / (internal.nbA[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] - shared.K + 1) : internal.aT[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] * monty::math::exp<real_type>(-shared.tail_r[k - 1] * monty::math::log1p<real_type>((internal.nbA[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] - shared.K) / shared.tail_r[k - 1])));
         }
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
-        internal.fano[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = (internal.VRt[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] + (1 - internal.hh[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]) / monty::math::pow<real_type>(internal.hh[i - 1 + (j - 1) * shared.dim.oTd.mult[1]], 2)) / monty::math::pow<real_type>((shared.uc + internal.ERt[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] + 1 / internal.hh[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]), 2);
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.oT10[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.oT9[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.cTT + (1 - internal.oT9[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] - internal.oP9[i - 1 + (j - 1) * shared.dim.oT7.mult[1]]) * internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.oP10[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.oP9[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.cPP + internal.oT9[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.cTP;
       }
     }
     for (size_t i = 1; i <= shared.dim.dl.dim[0]; ++i) {
@@ -3651,21 +3581,6 @@ public:
         for (size_t k = 1; k <= shared.dim.aT.dim[2]; ++k) {
           internal.sT[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] = (shared.tail_nb == 0 ? monty::math::min<real_type>((1 - 1 / (internal.nbY[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] - shared.K + 1)) * internal.yY[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]], static_cast<real_type>(0.99999899999999997)) : monty::math::min<real_type>((internal.nbY[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] - shared.K) / (internal.nbY[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] - shared.K + shared.tail_r[k - 1]) * internal.yY[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]], static_cast<real_type>(0.99999899999999997)));
         }
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
-        internal.VCn[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = monty::math::pow<real_type>(shared.eC, 2) * VC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] + internal.h[i - 1 + (j - 1) * shared.dim.eir_d.mult[1]] * internal.elig[i - 1 + (j - 1) * shared.dim.elig.mult[1]] * internal.pbc[i - 1 + (j - 1) * shared.dim.eir_d.mult[1]] * internal.fano[i - 1 + (j - 1) * shared.dim.oTd.mult[1]];
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.oT11[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.oT10[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.cTT + (1 - internal.oT10[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] - internal.oP10[i - 1 + (j - 1) * shared.dim.oT7.mult[1]]) * internal.cR[i - 1 + (j - 1) * shared.dim.cR.mult[1]];
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.oP11[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.oP10[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.cPP + internal.oT10[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.cTP;
       }
     }
     for (size_t i = 1; i <= shared.dim.dl.dim[0]; ++i) {
@@ -3700,21 +3615,6 @@ public:
         }
       }
     }
-    for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
-        internal.dVC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = (shared.th[i - 1] > 0 ? internal.VCn[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] - internal.VCn[i - 1 - 1 + (j - 1) * shared.dim.oTd.mult[1]] : 0);
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.oTv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = (1 - shared.frcV) * internal.oT10[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] + shared.frcV * internal.oT11[i - 1 + (j - 1) * shared.dim.oT7.mult[1]];
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.oPv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = (1 - shared.frcV) * internal.oP10[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] + shared.frcV * internal.oP11[i - 1 + (j - 1) * shared.dim.oT7.mult[1]];
-      }
-    }
     for (size_t i = 1; i <= shared.dim.aT.dim[0]; ++i) {
       for (size_t j = 1; j <= shared.dim.aT.dim[1]; ++j) {
         for (size_t k = 1; k <= shared.dim.aT.dim[2]; ++k) {
@@ -3734,16 +3634,6 @@ public:
         for (size_t k = 1; k <= shared.dim.aT.dim[2]; ++k) {
           internal.lvA[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] = internal.gT[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] * shared.K * internal.aK[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]];
         }
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
-        internal.VCf[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = internal.VCn[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] + ((internal.dVC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] < 0 ? monty::math::max<real_type>(shared.th[i - 1] * internal.dVC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]], -static_cast<real_type>(0.5) * internal.VCn[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]) : shared.th[i - 1] * internal.dVC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]));
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.ERv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.oTv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * (shared.mT_ + shared.mP_) + internal.oPv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * shared.mP_;
       }
     }
     for (size_t i = 1; i <= shared.dim.aT.dim[0]; ++i) {
@@ -3774,16 +3664,6 @@ public:
         }
       }
     }
-    for (size_t i = 1; i <= shared.dim.oTd.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oTd.dim[1]; ++j) {
-        internal.inVC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] = (i == 1 ? 0 : internal.VCf[i - 1 - 1 + (j - 1) * shared.dim.oTd.mult[1]]);
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.VRv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.oTv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * (shared.vT_ + shared.vP_ + monty::math::pow<real_type>((shared.mT_ + shared.mP_), 2)) + internal.oPv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] * (shared.vP_ + monty::math::pow<real_type>(shared.mP_, 2)) - monty::math::pow<real_type>(internal.ERv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]], 2);
-      }
-    }
     for (size_t i = 1; i <= shared.dim.aT.dim[0]; ++i) {
       for (size_t j = 1; j <= shared.dim.aT.dim[1]; ++j) {
         for (size_t k = 1; k <= shared.dim.aT.dim[2]; ++k) {
@@ -3805,11 +3685,6 @@ public:
         }
       }
     }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.fanv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = (internal.VRv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] + (1 - internal.hh[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]) / monty::math::pow<real_type>(internal.hh[i - 1 + (j - 1) * shared.dim.oTd.mult[1]], 2)) / monty::math::pow<real_type>((shared.uv + internal.ERv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] + 1 / internal.hh[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]), 2);
-      }
-    }
     for (size_t i = 1; i <= shared.dim.aT.dim[0]; ++i) {
       for (size_t j = 1; j <= shared.dim.aT.dim[1]; ++j) {
         for (size_t k = 1; k <= shared.dim.aT.dim[2]; ++k) {
@@ -3824,11 +3699,6 @@ public:
         }
       }
     }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.VVn[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = monty::math::pow<real_type>(shared.eV, 2) * VV[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] + internal.h[i - 1 + (j - 1) * shared.dim.eir_d.mult[1]] * internal.elig[i - 1 + (j - 1) * shared.dim.elig.mult[1]] * internal.rV[i - 1 + (j - 1) * shared.dim.rB.mult[1]] * internal.fanv[i - 1 + (j - 1) * shared.dim.oT7.mult[1]];
-      }
-    }
     for (size_t i = 1; i <= shared.dim.aT.dim[0]; ++i) {
       for (size_t j = 1; j <= shared.dim.aT.dim[1]; ++j) {
         for (size_t k = 1; k <= shared.dim.aT.dim[2]; ++k) {
@@ -3841,11 +3711,6 @@ public:
         for (size_t k = 1; k <= shared.dim.ZA.dim[2]; ++k) {
           internal.ZA[i - 1 + (j - 1) * shared.dim.ZA.mult[1] + (k - 1) * shared.dim.ZA.mult[2]] = internal.YA[i - 1 + (j - 1) * shared.dim.YA.mult[1] + (k - 1) * shared.dim.YA.mult[2]] * (1 - internal.gT[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]]) - (shared.K - 1) * internal.lvA[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] + internal.cH[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] * internal.f_tail[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]];
         }
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.dVV[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = (shared.th[i - 1] > 0 ? internal.VVn[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] - internal.VVn[i - 1 - 1 + (j - 1) * shared.dim.oT7.mult[1]] : 0);
       }
     }
     for (size_t i = 1; i <= shared.dim.aT.dim[0]; ++i) {
@@ -3867,11 +3732,6 @@ public:
         for (size_t k = 1; k <= shared.dim.aT.dim[2]; ++k) {
           internal.C1[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] = internal.gT[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] * internal.bK[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] * (shared.K - 1) * (internal.dK[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] - internal.p1K[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]]);
         }
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.VVf[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = internal.VVn[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] + ((internal.dVV[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] < 0 ? monty::math::max<real_type>(shared.th[i - 1] * internal.dVV[i - 1 + (j - 1) * shared.dim.oT7.mult[1]], -static_cast<real_type>(0.5) * internal.VVn[i - 1 + (j - 1) * shared.dim.oT7.mult[1]]) : shared.th[i - 1] * internal.dVV[i - 1 + (j - 1) * shared.dim.oT7.mult[1]]));
       }
     }
     for (size_t i = 1; i <= shared.dim.Za.dim[0]; ++i) {
@@ -3936,11 +3796,6 @@ public:
         for (size_t k = 1; k <= shared.dim.ZA.dim[2]; ++k) {
           internal.ZB[i - 1 + (j - 1) * shared.dim.ZA.mult[1] + (k - 1) * shared.dim.ZA.mult[2]] = internal.YB[i - 1 + (j - 1) * shared.dim.YA.mult[1] + (k - 1) * shared.dim.YA.mult[2]] * (1 - internal.gT[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]]) - (shared.K - 1) * (internal.f_down[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] + internal.f_low[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]]) - internal.cH[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]] * internal.f_tail[i - 1 + (j - 1) * shared.dim.aT.mult[1] + (k - 1) * shared.dim.aT.mult[2]];
         }
-      }
-    }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        internal.inVV[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] = (i == 1 ? 0 : internal.VVf[i - 1 - 1 + (j - 1) * shared.dim.oT7.mult[1]]);
       }
     }
     for (size_t i = 1; i <= shared.dim.fq.dim[0]; ++i) {
@@ -4119,9 +3974,9 @@ public:
         state_next[i - 1 + (j - 1) * shared.dim.oTd.mult[1] + shared.odin.offset.state[47]] = ((1 - shared.mu) * internal.Npop[i - 1 + (j - 1) * shared.dim.Npop.mult[1]] * internal.VCn[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] - shared.r_age[i - 1] * internal.Npop[i - 1 + (j - 1) * shared.dim.Npop.mult[1]] * internal.VCf[i - 1 + (j - 1) * shared.dim.oTd.mult[1]] + internal.inw[i - 1 + (j - 1) * shared.dim.elig.mult[1]] * internal.inVC[i - 1 + (j - 1) * shared.dim.oTd.mult[1]]) / (internal.stay[i - 1 + (j - 1) * shared.dim.elig.mult[1]] + internal.inw[i - 1 + (j - 1) * shared.dim.elig.mult[1]] + shared.tiny);
       }
     }
-    for (size_t i = 1; i <= shared.dim.oT7.dim[0]; ++i) {
-      for (size_t j = 1; j <= shared.dim.oT7.dim[1]; ++j) {
-        state_next[i - 1 + (j - 1) * shared.dim.oT7.mult[1] + shared.odin.offset.state[49]] = ((1 - shared.mu) * internal.Npop[i - 1 + (j - 1) * shared.dim.Npop.mult[1]] * internal.VVn[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] - shared.r_age[i - 1] * internal.Npop[i - 1 + (j - 1) * shared.dim.Npop.mult[1]] * internal.VVf[i - 1 + (j - 1) * shared.dim.oT7.mult[1]] + internal.inw[i - 1 + (j - 1) * shared.dim.elig.mult[1]] * internal.inVV[i - 1 + (j - 1) * shared.dim.oT7.mult[1]]) / (internal.stay[i - 1 + (j - 1) * shared.dim.elig.mult[1]] + internal.inw[i - 1 + (j - 1) * shared.dim.elig.mult[1]] + shared.tiny);
+    for (size_t i = 1; i <= shared.dim.oTv.dim[0]; ++i) {
+      for (size_t j = 1; j <= shared.dim.oTv.dim[1]; ++j) {
+        state_next[i - 1 + (j - 1) * shared.dim.oTv.mult[1] + shared.odin.offset.state[49]] = ((1 - shared.mu) * internal.Npop[i - 1 + (j - 1) * shared.dim.Npop.mult[1]] * internal.VVn[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] - shared.r_age[i - 1] * internal.Npop[i - 1 + (j - 1) * shared.dim.Npop.mult[1]] * internal.VVf[i - 1 + (j - 1) * shared.dim.oTv.mult[1]] + internal.inw[i - 1 + (j - 1) * shared.dim.elig.mult[1]] * internal.inVV[i - 1 + (j - 1) * shared.dim.oTv.mult[1]]) / (internal.stay[i - 1 + (j - 1) * shared.dim.elig.mult[1]] + internal.inw[i - 1 + (j - 1) * shared.dim.elig.mult[1]] + shared.tiny);
       }
     }
     state_next[0] = monty::math::max<real_type>(0, Sv - ince - shared.mu0 * Sv + shared.mv0 * shared.mu0 * th_s);
