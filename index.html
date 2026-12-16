@@ -58,8 +58,18 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="hrp2march">hrp2march<a class="anchor" aria-label="anchor" href="#hrp2march"></a>
 </h1></div>
-<p>hrp2march is a deterministic twin of <a href="https://github.com/OJWatson/hrp2malaRia" class="external-link">hrp2malaRia</a>, the individual-based model of the spread of pfhrp2/3 deleted malaria parasites under selection by rapid diagnostic tests. It follows the expected population instead of simulating people, written in <a href="https://mrc-ide.github.io/odin2/" class="external-link">odin2</a> and compiled with <a href="https://mrc-ide.github.io/dust2/" class="external-link">dust2</a>. A 20 year scenario takes well under a minute on one core and gives prevalence, clinical, severe and fatal malaria, and the deleted share of parasites, with RDT switches, time-varying diagnostics, fevers and seasonality.</p>
-<p>The twin’s version number follows the hrp2malaRia version it mirrors by default (0.2.2), and <code>ibm_version = "0.2.3"</code> follows hrp2malaRia 0.2.3.</p>
+<p><a href="https://ojwatson.github.io/hrp2march/"><code>hrp2march</code></a> is a deterministic twin of <a href="https://github.com/OJWatson/hrp2malaRia" class="external-link"><code>hrp2malaRia</code></a>, the individual-based model of the spread of pfhrp2/3 deleted malaria parasites under selection by rapid diagnostic tests (RDTs). It follows the expected population instead of simulating people, written in <a href="https://mrc-ide.github.io/odin2/" class="external-link"><code>odin2</code></a> and compiled with <a href="https://mrc-ide.github.io/dust2/" class="external-link"><code>dust2</code></a>. A 20 year scenario takes well under a minute on one core and gives prevalence, clinical, severe and fatal malaria, and the deleted share of parasites, with RDT switches, time-varying diagnostics, fevers and seasonality.</p>
+<p>The twin’s version number follows the <code>hrp2malaRia</code> version it mirrors by default (0.2.2), and <code>ibm_version = "0.2.3"</code> follows <code>hrp2malaRia</code> 0.2.3.</p>
+<div class="section level2">
+<h2 id="what-it-shows">What it shows<a class="anchor" aria-label="anchor" href="#what-it-shows"></a>
+</h2>
+<p>Deleted parasites spread fastest where transmission is low. Here are three runs at an annual entomological inoculation rate (EIR, infectious bites per person per year) of 2, 5 and 20, where the RDT misses every infection carrying only deleted strains, care is sought for 60% of fevers, and 6% of strains start deleted:</p>
+<p><img src="reference/figures/README-spread-1.png" alt="Deleted share of strains over 40 years at EIR 2, 5 and 20: it reaches nearly all strains within about 10 years at EIR 2, 15 at EIR 5 and 35 at EIR 20." width="100%"></p>
+<p>As deletions take over, fewer clinical cases test positive and are treated, so more people stay infected and clinical incidence rises. It then falls back part of the way as immunity builds up under the higher transmission:</p>
+<p><img src="reference/figures/README-overshoot-1.png" alt="Clinical incidence relative to before seeding over 40 years: it peaks about 44% higher at EIR 2 and 21% higher at EIR 5 around the time deletions fix, then settles lower." width="100%"></p>
+<p>The twin follows the individual-based model closely. One setting of the validation bank (EIR 5, care sought for 40% of fevers, strong selection), five runs of <code>hrp2malaRia</code> with 100,000 people against one run of the twin:</p>
+<p><img src="reference/figures/README-vs-ibm-1.png" alt="Deleted share and clinical incidence over 20 years after seeding: the twin's line runs through the five individual-based runs." width="100%"></p>
+</div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -67,7 +77,7 @@
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"OJWatson/hrp2march"</span><span class="op">)</span></span></code></pre></div>
-<p>The dependencies dust2, monty, odin2 and malariaEquilibrium are not on CRAN. They are installed from GitHub (mrc-ide) through the package’s <code>DESCRIPTION</code>, or as binaries from the <a href="https://mrc-ide.r-universe.dev" class="external-link">mrc-ide r-universe</a>.</p>
+<p>The dependencies <code>dust2</code>, <a href="https://mrc-ide.github.io/monty/" class="external-link"><code>monty</code></a>, <code>odin2</code> and <a href="https://github.com/mrc-ide/malariaEquilibrium" class="external-link"><code>malariaEquilibrium</code></a> are not on CRAN. They are installed from GitHub (mrc-ide) through the package’s <code>DESCRIPTION</code>, or as binaries from the <a href="https://mrc-ide.r-universe.dev" class="external-link">mrc-ide r-universe</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
@@ -88,16 +98,17 @@
 <li>
 <a href="https://ojwatson.github.io/hrp2march/articles/hrp2march.html">Getting started</a>: running the model and its inputs</li>
 <li>
-<a href="https://ojwatson.github.io/hrp2march/articles/model.html">How the twin is built</a>: the model and where it follows hrp2malaRia</li>
+<a href="https://ojwatson.github.io/hrp2march/articles/model.html">How the twin is built</a>: the model and where it follows <code>hrp2malaRia</code>
+</li>
 <li>
-<a href="https://ojwatson.github.io/hrp2march/articles/validation.html">Validation</a>: the twin against a bank of hrp2malaRia runs</li>
+<a href="https://ojwatson.github.io/hrp2march/articles/validation.html">Validation</a>: the twin against a bank of <code>hrp2malaRia</code> runs</li>
 </ul>
 <p>The checks behind the validation article are in <code>validation/</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="development">Development<a class="anchor" aria-label="anchor" href="#development"></a>
 </h2>
-<p>The model is <code>inst/odin/hrp2march_generator.R</code>. After changing it, run <code>odin2::odin_package(".")</code> to regenerate <code>R/dust.R</code>, <code>R/cpp11.R</code>, <code>src/</code> and <code>inst/dust/</code> (all committed), then <code>devtools::document()</code>.</p>
+<p>The model is <code>inst/odin/hrp2march_generator.R</code>. After changing it, run <code>odin2::odin_package(".")</code> to regenerate <code>R/dust.R</code>, <code>R/cpp11.R</code>, <code>src/</code> and <code>inst/dust/</code> (all committed), then <code>devtools::document()</code>. This README is built from <code>README.Rmd</code> with <code>rmarkdown::render("README.Rmd")</code>.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

@@ -4,20 +4,21 @@
 with 5 seeds each, a population of 100,000, 40 years of burn-in and 20
 years after seeding.
 
-hrp2march is a deterministic twin of hrp2malaRia, the individual-based
-model (IBM) of pfhrp2/3 deletion spread. This page checks how closely
-the twin reproduces the IBM. Each comparison is a claim with a criterion
-that decides it, the value measured against that criterion, and a
-status. The claims run from the state of the two models before any
-deletions are seeded, through the spread of deletions after seeding,
-with the rise and fall of prevalence and clinical incidence, and the
-same with non-malarial fevers (NMF) on, to severe cases and deaths, the
-threshold switch to tests that do not rely on hrp2, and checks on the
-twin itself.
+[`hrp2march`](https://github.com/OJWatson/hrp2march) is a deterministic
+twin of [`hrp2malaRia`](https://github.com/OJWatson/hrp2malaRia), the
+individual-based model (IBM) of pfhrp2/3 deletion spread. This page
+checks how closely the twin reproduces the IBM. Each comparison is a
+claim with a criterion that decides it, the value measured against that
+criterion, and a status. The claims run from the state of the two models
+before any deletions are seeded, through the spread of deletions after
+seeding, with the rise and fall of prevalence and clinical incidence,
+and the same with non-malarial fevers (NMF) on, to severe cases and
+deaths, the threshold switch to tests that do not rely on hrp2, and
+checks on the twin itself.
 
 ## How the comparison is made
 
-The IBM bank is a set of runs of hrp2malaRia on a grid of annual EIR,
+The IBM bank is a set of runs of `hrp2malaRia` on a grid of annual EIR,
 the share of fevers tested (`ft`), three levels of selection against
 deletions and two levels of fitness. A run burns in with deletions
 neutral, seeds deleted strains at 6% of all strains, and continues. The
@@ -32,7 +33,7 @@ and 100, strong selection, ft 0.4, fitness 1) run with the threshold
 switch: once the share of the last 365 days’ clinical cases that carry
 only deleted strains passes 5%, microscopy use becomes 1 after a delay
 of 0, 2 or 5 years. The twin runs them with the same switch. The core
-and switch runs use hrp2malaRia 0.2.0 (commit f079afe) and the fever
+and switch runs use `hrp2malaRia` 0.2.0 (commit f079afe) and the fever
 runs 0.2.2 (commit 1f2e49d), which differs from 0.2.0 only in seeking
 treatment for a non-malarial fever with probability `ft` in every
 infection state (0.2.0 treated fevers in D and A hosts whatever `ft`).

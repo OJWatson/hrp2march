@@ -81,8 +81,9 @@
 .verdict.pending { color: #92400e; background: rgba(217, 119, 6, .16); }
 .claim-meta { color: #5b6673; font-size: .85em; margin-top: -.4rem; }
 </style>
-<p>hrp2march is a deterministic twin of hrp2malaRia, the
-individual-based model (IBM) of pfhrp2/3 deletion spread. This page
+<p><a href="https://github.com/OJWatson/hrp2march" class="external-link"><code>hrp2march</code></a>
+is a deterministic twin of <a href="https://github.com/OJWatson/hrp2malaRia" class="external-link"><code>hrp2malaRia</code></a>,
+the individual-based model (IBM) of pfhrp2/3 deletion spread. This page
 checks how closely the twin reproduces the IBM. Each comparison is a
 claim with a criterion that decides it, the value measured against that
 criterion, and a status. The claims run from the state of the two models
@@ -94,28 +95,28 @@ checks on the twin itself.</p>
 <div class="section level2">
 <h2 id="method">How the comparison is made<a class="anchor" aria-label="anchor" href="#method"></a>
 </h2>
-<p>The IBM bank is a set of runs of hrp2malaRia on a grid of annual EIR,
-the share of fevers tested (<code>ft</code>), three levels of selection
-against deletions and two levels of fitness. A run burns in with
-deletions neutral, seeds deleted strains at 6% of all strains, and
-continues. The three selection levels set the diagnostic test’s blind
-spot: <strong>strong</strong> (<code>rdt.det</code> 0, no microscopy,
-full adherence), <strong>central</strong> (0.25, 0.3, 0.1) and
-<strong>weak</strong> (0.5, 0.5, 0.2). Each run is stored monthly from
-two years before seeding. Several seeds of each setting give the IBM’s
-own spread. The central-selection settings at fitness 1 are run again
-with non-malarial fevers on (<code>include.nmf</code>), in the burn-in
-and after seeding; the twin runs them with <code>nmf = TRUE</code>. Nine
-settings (EIR 5, 20 and 100, strong selection, ft 0.4, fitness 1) run
-with the threshold switch: once the share of the last 365 days’ clinical
-cases that carry only deleted strains passes 5%, microscopy use becomes
-1 after a delay of 0, 2 or 5 years. The twin runs them with the same
-switch. The core and switch runs use hrp2malaRia 0.2.0 (commit f079afe)
-and the fever runs 0.2.2 (commit 1f2e49d), which differs from 0.2.0 only
-in seeking treatment for a non-malarial fever with probability
-<code>ft</code> in every infection state (0.2.0 treated fevers in D and
-A hosts whatever <code>ft</code>). The twin follows 0.2.2’s fever
-rule.</p>
+<p>The IBM bank is a set of runs of <code>hrp2malaRia</code> on a grid
+of annual EIR, the share of fevers tested (<code>ft</code>), three
+levels of selection against deletions and two levels of fitness. A run
+burns in with deletions neutral, seeds deleted strains at 6% of all
+strains, and continues. The three selection levels set the diagnostic
+test’s blind spot: <strong>strong</strong> (<code>rdt.det</code> 0, no
+microscopy, full adherence), <strong>central</strong> (0.25, 0.3, 0.1)
+and <strong>weak</strong> (0.5, 0.5, 0.2). Each run is stored monthly
+from two years before seeding. Several seeds of each setting give the
+IBM’s own spread. The central-selection settings at fitness 1 are run
+again with non-malarial fevers on (<code>include.nmf</code>), in the
+burn-in and after seeding; the twin runs them with
+<code>nmf = TRUE</code>. Nine settings (EIR 5, 20 and 100, strong
+selection, ft 0.4, fitness 1) run with the threshold switch: once the
+share of the last 365 days’ clinical cases that carry only deleted
+strains passes 5%, microscopy use becomes 1 after a delay of 0, 2 or 5
+years. The twin runs them with the same switch. The core and switch runs
+use <code>hrp2malaRia</code> 0.2.0 (commit f079afe) and the fever runs
+0.2.2 (commit 1f2e49d), which differs from 0.2.0 only in seeking
+treatment for a non-malarial fever with probability <code>ft</code> in
+every infection state (0.2.0 treated fevers in D and A hosts whatever
+<code>ft</code>). The twin follows 0.2.2’s fever rule.</p>
 <p>The twin starts each setting from its equilibrium with 6% of strains
 deleted, and runs the same number of years. It has a cap of 8 strains
 per host (<code>K</code>), 132 age groups and 5 biting-heterogeneity

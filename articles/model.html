@@ -68,31 +68,115 @@
 
     
     
-<p>hrp2march is a deterministic (mean-field) twin of hrp2malaRia, the
-individual-based model (IBM) of the spread of pfhrp2/3 deleted malaria
-parasites. It is written in odin2 and run with dust2. It takes the IBM’s
-daily process order and constants and replaces its people by expected
-numbers in cells, so one run gives one answer. Because the twin follows
-an infected host’s strains and the treatment decision, RDT switches are
-simulated directly, and prevalence, clinical, severe and fatal malaria
-and the deleted share all come from one internally consistent model.</p>
+<p><a href="https://github.com/OJWatson/hrp2march" class="external-link"><code>hrp2march</code></a>
+is a deterministic twin of <a href="https://github.com/OJWatson/hrp2malaRia" class="external-link"><code>hrp2malaRia</code></a>,
+the individual-based model (IBM) of the spread of malaria parasites with
+pfhrp2/3 deletions. Those parasites lack the HRP2 (and HRP3) protein
+that most rapid diagnostic tests (RDTs) detect, so an RDT can miss them
+and the infection goes untreated. The IBM simulates each person; the
+twin follows the expected number of people in each group instead (a
+mean-field model), so one run gives one answer, with no random seeds. It
+is written in <a href="https://mrc-ide.github.io/odin2/" class="external-link"><code>odin2</code></a> and
+compiled with <a href="https://mrc-ide.github.io/dust2/" class="external-link"><code>dust2</code></a>. It takes
+the IBM’s daily order of events and its constants. Because the twin
+follows the strains each infected host carries and the decision to
+treat, switches of diagnostic test are simulated directly, and
+prevalence, clinical, severe and fatal malaria and the deleted share all
+come from one internally consistent model.</p>
 <p>This article describes how the twin is built and where it follows
-hrp2malaRia. The validation article checks the twin against runs of the
-IBM, claim by claim.</p>
+<code>hrp2malaRia</code>. The validation article checks the twin against
+runs of the IBM, claim by claim. Most figures here are drawn from runs
+of the twin at an annual entomological inoculation rate (EIR, infectious
+bites per person per year) of 5 and of 50, on the default grid, computed
+when the article is built.</p>
+<div class="section level2">
+<h2 id="the-model-at-a-glance">The model at a glance<a class="anchor" aria-label="anchor" href="#the-model-at-a-glance"></a>
+</h2>
+<p>People are in one of six infection states, as in the model of Griffin
+and colleagues that <code>hrp2malaRia</code> implements:</p>
+<ul>
+<li>
+<strong>S</strong>, susceptible: no infection that the model
+tracks.</li>
+<li>
+<strong>D</strong>, clinical disease: an untreated clinical
+case.</li>
+<li>
+<strong>A</strong>, asymptomatic: infected, with parasites that
+microscopy can detect (with a chance that falls with immunity).</li>
+<li>
+<strong>U</strong>, subpatent: infected, with parasites too few for
+microscopy.</li>
+<li>
+<strong>T</strong>, treated: a treated clinical case.</li>
+<li>
+<strong>P</strong>, prophylaxis: protected by the drug after
+treatment, and not infectable.</li>
+</ul>
+<div class="figure" style="text-align: left">
+<img src="model_files/figure-html/compartments-1.png" class="r-plt" alt="**Figure 1.** The human infection states and the mosquito states, and the flows between them. Grey arrows are infection and progression, with mean durations; dotted arrows show that A and U hosts are infected as S hosts are; dashed orange arrows are non-malarial fevers. The diagnostic test acts at each diamond: a case or fever is treated if care is sought and the test is positive. S and U hosts with a fever test negative and are treated only when the result is ignored." width="100%"><p class="caption">
+<strong>Figure 1.</strong> The human infection states and the mosquito
+states, and the flows between them. Grey arrows are infection and
+progression, with mean durations; dotted arrows show that A and U hosts
+are infected as S hosts are; dashed orange arrows are non-malarial
+fevers. The diagnostic test acts at each diamond: a case or fever is
+treated if care is sought and the test is positive. S and U hosts with a
+fever test negative and are treated only when the result is ignored.
+</p>
+</div>
+<p>A new infection of an S, A or U host is clinical with a chance phi
+that falls with the host’s clinical immunity. A clinical case is treated
+(T) if care is sought, with chance <code>ft</code>, and the test is
+positive; otherwise it is an untreated case (D). An infection that is
+not clinical goes to A. A D host that is reinfected stays in D or is
+treated. Untreated cases recover through A and U to S; treated cases
+pass through P to S. Hosts in T and P are not infected.</p>
+<p>The diagnostic test acts at every treatment decision. An RDT detects
+a host that carries a wild-type (non-deleted) strain. A host whose
+strains are all deleted is detected only by microscopy, or treated
+anyway when a negative RDT is ignored. Non-malarial fevers (fevers from
+other causes) bring hosts to a test too: a D or A host with a fever who
+seeks care is tested and, if positive, treated. This is where deletions
+are selected for: a host carrying only deleted strains escapes treatment
+more often, stays infectious for longer and passes its strains on.</p>
+<p>Mosquitoes are susceptible, exposed (infected, but not yet
+infectious) or infectious. They are infected by biting infectious humans
+and become infectious 10 days later; their infectious bites infect
+humans.</p>
+</div>
 <div class="section level2">
 <h2 id="the-state-and-the-day">The state and the day<a class="anchor" aria-label="anchor" href="#the-state-and-the-day"></a>
 </h2>
-<p>Humans sit in cells of age and biting heterogeneity. A cell holds the
-expected number of people in each of six states: susceptible (S),
-clinically diseased (D), asymptomatic (A), subpatent (U), treated (T)
-and in prophylaxis (P). Hosts in D, A, U and T carry a strain layer
-(described below). Each cell also carries mean immunities, within-cell
-variances of immunity, and the masses of immunity by state. Mosquitoes
-are three compartments (susceptible, exposed, infectious) with delay
-lines for the infectious reservoir, new inoculations and the switch
-window.</p>
+<p><strong>Cells.</strong> Humans are grouped by age and by how often
+they are bitten. A cell is one age group in one biting class, and holds
+the expected number of people in each of the six states. Inside D, A, U
+and T, hosts are further split by how many strains they carry and
+whether any of them is wild-type: the strain layer, described under <a href="#strains">Strains</a>. Each cell also carries mean immunities, how
+spread out immunity is within the cell, and immunity by infection state,
+all described under <a href="#immunity">Immunity</a>.</p>
+<div class="figure" style="text-align: left">
+<img src="model_files/figure-html/grid-1.png" class="r-plt" alt="**Figure 2.** The grid at EIR 50. Top: the 132 age groups by 5 biting classes, 660 cells, shaded by the share of each cell that is infected; the outlined cell is the one below. Bottom: inside that cell (two-year-olds in the second-highest biting class), the share of its people in each state and, in each infected state, how its hosts are split by strain count and by whether they carry a wild-type strain. Hosts with several strains almost always carry a wild-type one while deletions are rare." width="100%"><p class="caption">
+<strong>Figure 2.</strong> The grid at EIR 50. Top: the 132 age groups
+by 5 biting classes, 660 cells, shaded by the share of each cell that is
+infected; the outlined cell is the one below. Bottom: inside that cell
+(two-year-olds in the second-highest biting class), the share of its
+people in each state and, in each infected state, how its hosts are
+split by strain count and by whether they carry a wild-type strain.
+Hosts with several strains almost always carry a wild-type one while
+deletions are rare.
+</p>
+</div>
 <p>At the default grid (<code>n_age = 120</code>,
-<code>n_het = 5</code>, <code>K = 5</code>) the state has about 64,000
+<code>n_het = 5</code>, <code>K = 5</code>) there are 132 age groups (12
+daily groups for the first 12 days of life, then 120) and 5 biting
+classes, so 660 cells. Each cell holds 95 numbers: S and P (2); for each
+of the 4 infected states and each of the 5 strain levels, the hosts
+without a wild-type strain, the hosts with one and their deleted strains
+(60); the summed strains of the pooled level, for both groups in each
+infected state (8); four mean immunities, two spreads and the
+never-boosted share (7); and three immunities in each of the six states
+(18). With the mosquitoes, the delay lines (records of the last few
+days’ values), the switch window and the outputs, the state has 63,528
 numbers, and a 20 year run takes tens of seconds on one core.</p>
 <p>A day follows the IBM’s order:</p>
 <ol style="list-style-type: decimal">
@@ -104,11 +188,12 @@ which can chain within a day.</li>
 <li>Strain loss.</li>
 <li>Ageing, death and births.</li>
 </ol>
-<p>The progression probabilities are the IBM’s durations (D 5, A 195, U
-110, T 5, P 25 days) as daily chances, with the chains solved exactly.
-As in the IBM, a bitten host can be infected only if it is in S, D, A or
-U that day, and a host loses a strain only while it carries more than
-one, so every host in D, A, U and T carries at least one strain.</p>
+<p>The progression probabilities are the IBM’s mean durations (D 5, A
+195, U 110, T 5, P 25 days) as daily chances, with the chains (a host
+passing through more than one state in a day) solved exactly. As in the
+IBM, a bitten host can be infected only if it is in S, D, A or U that
+day, and a host loses a strain only while it carries more than one, so
+every host in D, A, U and T carries at least one strain.</p>
 </div>
 <div class="section level2">
 <h2 id="age-heterogeneity-and-demography">Age, heterogeneity and demography<a class="anchor" aria-label="anchor" href="#age-heterogeneity-and-demography"></a>
@@ -119,37 +204,45 @@ life have a group each, so everyone moves on every day. After them,
 <code>max_age</code> = 100 years, with a boundary at each of 0, 1, 2, 5,
 10, 15, 20, 21, 30, 40, 60, 80 and 100 years so that the IBM’s reporting
 windows (under 5, 2-10, the mothers aged 20-21) fall on group edges. The
-grid is fine at young ages because the chance of severe disease is
-convex in immunity. The default grid has 132 groups. At 120 groups every
-baseline output is within 0.06% of the same model at 240, and at 60
-within 0.33%.</p>
-<p><strong>Second-order ageing.</strong> A group’s outflow to the next
-carries the state shares and mean immunity at the group’s upper edge,
-extrapolated linearly from the group below (less half a day’s ageing),
-instead of the group’s own values. One limiter per cell scales all the
-state slopes, so the edge shares sum to one and stay at least half the
-group’s, and the strain layer moves in proportion within each state. The
+grid is fine at young ages because that is where the chance of severe
+disease changes fastest with immunity. The default grid has 132 groups.
+At 120 groups every baseline output is within 0.06% of the same model at
+240, and at 60 within 0.33%.</p>
+<p><strong>Second-order ageing.</strong> People leave an age group for
+the next at the group’s upper edge, so the outflow should carry the
+state shares and immunity of the people at that edge, not the group’s
+averages. The twin estimates the edge values by extending the line from
+the group below through the group’s own value (less half a day’s
+ageing). A limiter, one scale factor per cell applied to every state’s
+slope, keeps the edge shares summing to one and at least half the
+group’s. A state that has emptied (T and P once deletions have fixed and
+nothing is detected, held at round-off) neither limits the slopes nor
+takes one. The strain layer moves in proportion within each state. The
 population’s flows and age distribution are those of the exact
-exponential, and the grid error is second order in the group width.</p>
-<p><strong>Heterogeneity.</strong> Biting is log-normal across hosts, on
-<code>n_het</code> = 5 Gauss-Hermite nodes. hrp2malaRia’s
-<code>zeta.sd</code> (1.67) is a variance. A host’s biting rate also has
-an age factor.</p>
+exponential, and the error from the grid shrinks with the square of the
+group width (second order) rather than in proportion to it.</p>
+<p><strong>Heterogeneity.</strong> How often a person is bitten varies
+log-normally between people. The twin represents that spread by
+<code>n_het</code> = 5 biting classes, each a representative biting rate
+with a weight (the nodes and weights of Gauss-Hermite quadrature),
+chosen so that together they reproduce the log-normal’s spread.
+<code>hrp2malaRia</code>’s <code>zeta.sd</code> (1.67) is a variance. A
+host’s biting rate also has an age factor.</p>
 <p><strong>Demography.</strong> The population is closed with a constant
 death rate (a mean life of 21 years) and births equal to deaths, which
 gives an exponential age distribution.</p>
-<p><strong>Newborns.</strong> hrp2malaRia’s bites use each person’s
-biting rate <code>d.E</code> days back, so a newborn is bitten at the
-rate of the person it replaced for its first 12 days. With
+<p><strong>Newborns.</strong> <code>hrp2malaRia</code>’s bites use each
+person’s biting rate <code>d.E</code> days back, so a newborn is bitten
+at the rate of the person it replaced for its first 12 days. With
 <code>ibm_version = "0.2.2"</code> the heterogeneity index of the daily
 groups is then the predecessor’s class: a log-normal with the
 death-weighted mean and spread of the dead’s age factor times their
 zeta, on the same nodes. At day 12 newborns take their own class, shared
 out by the node weights. With <code>ibm_version = "0.2.3"</code>
 newborns are bitten at their own rate and nothing is mixed. Newborns
-start as if just boosted (hrp2malaRia sets their last bite and infection
-times to their birth day), so along the daily groups the chance a boost
-is allowed is one minus the cohort’s boosts over the last
+start as if just boosted (<code>hrp2malaRia</code> sets their last bite
+and infection times to their birth day), so along the daily groups the
+chance a boost is allowed is one minus the cohort’s boosts over the last
 <code>u - 1</code> days.</p>
 </div>
 <div class="section level2">
@@ -158,29 +251,39 @@ is allowed is one minus the cohort’s boosts over the last
 <p>Mosquito emergence is <code>mv0 mu0</code>, with <code>mv0</code> the
 IBM’s equilibrium density for the input EIR. Mosquitoes feed, become
 infected from the infectious reservoir, incubate for
-<code>delay.mos</code> = 10 days and die as in hrp2malaRia.</p>
-<p>The infectious reservoir is the humans’ infectiousness
-<code>d.gam</code> = 12 days back. D, T and U hosts contribute their
-state’s infectiousness, and A hosts one between U’s and D’s that depends
-on their own blood-stage immunity.</p>
-<p><strong>Mosquitoes carry no strain type in hrp2malaRia.</strong> A
-new human infection’s strain is drawn from the human reservoir’s deleted
-share <code>delay.mos</code> days earlier, with the deleted share
-weighted by <code>fitness</code>. The twin keeps a delay line of the two
-reservoir totals, so it needs no two-strain mosquito compartments.</p>
+<code>delay.mos</code> = 10 days and die as in
+<code>hrp2malaRia</code>.</p>
+<p>The infectious reservoir is the humans’ infectiousness to mosquitoes,
+summed over people, <code>d.gam</code> = 12 days back (the twin keeps a
+delay line of it). D, T and U hosts contribute their state’s
+infectiousness, and A hosts one between U’s and D’s that depends on
+their own blood-stage immunity.</p>
+<p><strong>Mosquitoes carry no strain type in
+<code>hrp2malaRia</code>.</strong> A new human infection’s strain is
+drawn from the human reservoir’s deleted share <code>delay.mos</code>
+days earlier, with the deleted share weighted by <code>fitness</code>.
+The twin keeps a delay line of the two reservoir totals, so it needs no
+two-strain mosquito compartments.</p>
 </div>
 <div class="section level2">
 <h2 id="immunity">Immunity<a class="anchor" aria-label="anchor" href="#immunity"></a>
 </h2>
 <p>The twin follows the IBM’s four acquired immunities: pre-erythrocytic
-(<code>IB</code>), clinical (<code>ICA</code>), blood-stage
-(<code>ID</code>, which sets detection and infectiousness) and severe
-(<code>IVA</code>), and maternal clinical (<code>ICM</code>) and severe
-(<code>IVM</code>) immunity, which are taken from the mean of the 20-21
-year old mothers as in the IBM. Each is stored as a mean over its cell,
-with exponential decay, and exponential prophylaxis as in hrp2malaRia
-(no Weibull chain).</p>
-<p><strong>Refractory boosts.</strong> Past the daily groups, a bite
+(<code>IB</code>, which lowers the chance a bite infects), clinical
+(<code>ICA</code>, which lowers the chance an infection is clinical),
+blood-stage (<code>ID</code>, which sets detection by microscopy and
+infectiousness) and severe (<code>IVA</code>), and maternal clinical
+(<code>ICM</code>) and severe (<code>IVM</code>) immunity, which are
+taken from the mean of the 20-21 year old mothers as in the IBM. Each
+acquired immunity is a count of past boosts that decays exponentially,
+and the twin carries each as a mean over its cell. Prophylaxis after
+treatment ends at a constant daily rate (an exponentially distributed
+duration), as in <code>hrp2malaRia</code>.</p>
+<p><strong>Refractory boosts.</strong> A bite or infection boosts an
+immunity by one, unless the host was boosted within the last
+<code>u</code> days, its refractory period (<code>uB</code>,
+<code>uC</code>, <code>uD</code>, <code>uV</code> for the four
+immunities: about 7, 6, 9 and 11 days). Past the daily groups, a bite
 boosts <code>IB</code> with probability
 <code>1 / (1 + p (uB - 1))</code>, with <code>p</code> the daily bite
 chance. An infection boosts <code>ICA</code> or <code>ID</code> with
@@ -189,82 +292,329 @@ boosted in the window and since sent to T are not infectable,
 <code>h</code> is the infection chance, <code>pT</code> the share of
 infections ending in T, and fevers move D and A hosts to T on about
 <code>u / 2</code> days of the window.</p>
-<p><strong>Within-cell spread of clinical immunity
-(<code>ica_var = TRUE</code>).</strong> The chance of clinical disease
-phi is convex at high immunity, so phi at the cell mean understates
-clinical cases by 1.5-2% at EIR 50-200. The twin carries the within-cell
-variance of <code>ICA</code>. The variance decays as <code>ICA</code>
-squared and gains each day the mean boost times the Fano factor of the
-boost renewal process: the refractory period <code>uC - 1</code>, then
-the time left in T and P, then a geometric wait at the infection chance.
-phi is its mean over a log-normal with that mean and variance, on
-<code>n_q</code> = 9 normal nodes.</p>
-<p><strong>Immunity by infection state
-(<code>imm_state = TRUE</code>).</strong> <code>ICA</code>,
-<code>ID</code> and <code>IVA</code> are carried as masses in each of
-the six states and move with the hosts: infected hosts take their boost,
-clinical cases carry the low-immunity side of their source state, and
-each state ages with its own edge mean. phi is taken by the source of
-the infection (S, A or U) at that state’s mean <code>ICA</code>.
-Detection and infectiousness of A hosts, and PCR detection of U hosts,
-use their own state’s mean <code>ID</code>. Maternal immunity uses the
-cell mean. These mean immunities match those of the IBM’s people: for
-example S hosts’ <code>ICA</code> is 21% below the cell mean in under-5s
-at EIR 1 and 7% at EIR 200. With both switches off the twin is the
-cell-mean model.</p>
+<p>Two further settings, both on by default, make the twin’s cells
+behave like the IBM’s groups of people, who do not all have the same
+immunity: the within-cell spread of immunity (<code>ica_var</code>), and
+immunity by infection state (<code>imm_state</code>). With both off the
+twin is the cell-mean model, in which everyone in a cell has the cell’s
+mean immunity.</p>
+<div class="section level3">
+<h3 id="spread">Within-cell spread of immunity (<code>ica_var = TRUE</code>)<a class="anchor" aria-label="anchor" href="#spread"></a>
+</h3>
+<p><strong>Why people in one cell differ.</strong> Everyone in a cell
+has the same age and the same biting rate, so each day they all face the
+same chance of infection. By chance, though, some have been infected
+often and some rarely, and since each infection boosts immunity, their
+immunities differ. In a cell of eight-year-olds at EIR 50 (middle biting
+class), clinical immunity has a mean of 31 with a standard deviation of
+4.7.</p>
+<p><strong>Why that matters.</strong> The chance that an infection
+becomes clinical, phi, is a curved function of immunity, and so is the
+chance that it becomes severe, theta. The average of a curved function
+over a group of people is not the function at their average immunity.
+Where the curve bends upwards, the people below the average add more
+cases than the people above it take away, so the average of the values
+is above the value at the average; where it bends downwards, the average
+of the values is below. A twin that carried only each cell’s mean
+immunity would therefore get disease wrong in a consistent direction:
+too few clinical cases in older children and adults, slightly too many
+in young children, and too few severe cases at every age, because the
+curve for severe disease bends upwards over almost the whole range of
+immunity that people have.</p>
+<p><strong>What the twin does.</strong> It also carries how spread out
+immunity is within each cell, its variance, and takes phi as the average
+of the curve over that spread. The people of a cell are taken to have
+log-normally distributed clinical immunity (a skewed distribution of
+positive values) with the cell’s mean and variance, and phi is averaged
+over nine representative values of it, each with a weight
+(<code>n_q</code> = 9 quadrature points). With immunity by infection
+state on, the same is done within each state, with the part of the
+spread that is not already explained by the differences between the
+states’ means.</p>
+<div class="figure" style="text-align: left">
+<img src="model_files/figure-html/spread-cell-1.png" class="r-plt" alt="**Figure 3.** The within-cell spread of immunity in two real cells, middle biting class. Top: the chance that an infection is clinical (left) or severe (right) against the host's immunity; the open circle is the value at the cell's mean immunity, the filled circle the average of the values over the cell's people. Bottom: how immunity is spread over the people of the cell. The curves include the cell's maternal immunity and the boost of the infection itself. This is the cell-level calculation; the twin does the same within each infection state." width="100%"><p class="caption">
+<strong>Figure 3.</strong> The within-cell spread of immunity in two
+real cells, middle biting class. Top: the chance that an infection is
+clinical (left) or severe (right) against the host’s immunity; the open
+circle is the value at the cell’s mean immunity, the filled circle the
+average of the values over the cell’s people. Bottom: how immunity is
+spread over the people of the cell. The curves include the cell’s
+maternal immunity and the boost of the infection itself. This is the
+cell-level calculation; the twin does the same within each infection
+state.
+</p>
+</div>
+<div class="figure" style="text-align: left">
+<img src="model_files/figure-html/spread-age-1.png" class="r-plt" alt="**Figure 4.** How far the average over a cell's people is from the value at the cell's mean immunity, by age, for the chance of clinical and of severe disease (middle biting class, cell level as in Figure 3). Above zero, the cell-mean model gives too few cases; below, too many." width="100%"><p class="caption">
+<strong>Figure 4.</strong> How far the average over a cell’s people is
+from the value at the cell’s mean immunity, by age, for the chance of
+clinical and of severe disease (middle biting class, cell level as in
+Figure 3). Above zero, the cell-mean model gives too few cases; below,
+too many.
+</p>
+</div>
+<p><strong>Where the spread comes from.</strong> The twin updates each
+cell’s variance of <code>ICA</code> every day. All hosts’ immunity
+decays by the same factor, so the variance shrinks by that factor
+squared. Then the day’s boosts add to it. If boosts arrived completely
+at random (a Poisson process), the number of boosts a host gets over a
+long period would have a variance equal to its mean, and the variance
+would grow each day by the mean boost per person. Boosts are more
+regular than that: after a boost a host cannot be boosted again for its
+refractory period (<code>uC</code> - 1, about 5 days), and a treated
+host then spends time in T and P, where it cannot be infected. Regular
+arrivals vary less from host to host, so the twin multiplies the mean
+boost by the Fano factor of the boosts: the variance of a host’s number
+of boosts divided by its mean. It is 1 for boosts that arrive at random
+and below 1 here, because the refractory period spaces the boosts out.
+For boosts that follow one another with gaps of varying length, the Fano
+factor over a long period is the variance of the gap divided by the
+square of its mean, and the twin takes the gap as the refractory period,
+plus the time left in T and P, plus the wait for the next infection at
+the daily infection chance <code>h</code>. At low transmission the wait
+dominates and the factor is close to 1 (0.90 at <code>h</code> = 0.01,
+ignoring T and P); at high transmission the fixed refractory period is a
+larger part of the gap and the factor falls (0.40 at <code>h</code> =
+0.1). The variance ages with the cell, as the mean immunities do.</p>
+<p><strong>How much it changes disease.</strong> The table compares the
+twin with the spread on and off, each at its own equilibrium on the
+default grid.</p>
+<table class="table">
+<colgroup>
+<col width="34%">
+<col width="13%">
+<col width="10%">
+<col width="8%">
+<col width="14%">
+<col width="10%">
+<col width="8%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">per person per year</th>
+<th align="right">EIR 5, off</th>
+<th align="right">on</th>
+<th align="right">change</th>
+<th align="right">EIR 50, off</th>
+<th align="right">on</th>
+<th align="right">change</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">clinical incidence, all ages</td>
+<td align="right">0.4405</td>
+<td align="right">0.4427</td>
+<td align="right">+0.5%</td>
+<td align="right">0.7494</td>
+<td align="right">0.7575</td>
+<td align="right">+1.1%</td>
+</tr>
+<tr class="even">
+<td align="left">clinical incidence, under 5</td>
+<td align="right">0.5739</td>
+<td align="right">0.5713</td>
+<td align="right">-0.5%</td>
+<td align="right">2.166</td>
+<td align="right">2.171</td>
+<td align="right">+0.2%</td>
+</tr>
+<tr class="odd">
+<td align="left">severe incidence, all ages</td>
+<td align="right">0.005642</td>
+<td align="right">0.006276</td>
+<td align="right">+11.2%</td>
+<td align="right">0.007898</td>
+<td align="right">0.008734</td>
+<td align="right">+10.6%</td>
+</tr>
+<tr class="even">
+<td align="left">severe incidence, under 5</td>
+<td align="right">0.02044</td>
+<td align="right">0.02176</td>
+<td align="right">+6.4%</td>
+<td align="right">0.03445</td>
+<td align="right">0.03799</td>
+<td align="right">+10.3%</td>
+</tr>
+</tbody>
+</table>
+<p>Clinical incidence over all ages changes little (+0.5% at EIR 5 and
++1.1% at EIR 50), because the young children, where the curve bends
+down, and the older children and adults, where it bends up, partly
+cancel. Severe incidence rises by 11.2% at EIR 5 and 10.6% at EIR 50,
+because the severe curve bends up wherever severe cases occur (Figure
+4).</p>
+<p><strong>Severe disease and the hosts never infected.</strong>
+<code>IVA</code> is carried as <code>ICA</code> is, with its own
+within-cell variance (the same Fano factor, at its refractory period
+<code>uV</code> - 1, about 10 days). One part of its spread needs
+separate treatment. <code>IVA</code> is a decayed count of boosts, so a
+host that has never been infected has exactly zero: within a cell there
+is a lump of hosts at zero, and no smooth distribution fitted to the
+cell’s mean and variance puts weight exactly there. Those hosts have the
+highest chance of severe disease, and at low transmission they are many
+(they carry 15-85% of severe cases at EIR 2), so the twin carries the
+never-boosted share <code>p0</code> of each cell and takes theta over
+the lump at zero plus a gamma distribution (another skewed distribution
+of positive values) for the boosted hosts, as in the right of Figure 3.
+Clinical immunity needs no such lump: phi is flat at low immunity, so
+the hosts at zero have nearly the same phi as those just above them. The
+details are under <a href="#severe">Severe disease and deaths</a>.</p>
+</div>
+<div class="section level3">
+<h3 id="by-state">Immunity by infection state (<code>imm_state = TRUE</code>)<a class="anchor" aria-label="anchor" href="#by-state"></a>
+</h3>
+<p>Part of the spread within a cell lines up with infection state,
+because a host’s state records its recent history. Hosts in S have not
+been infected for some time, or ever, so they have had fewer boosts than
+the cell’s average. Hosts in A and U were infected recently and, at high
+transmission, repeatedly. Hosts in D and T have just been infected and
+boosted, but they are also the infections that turned clinical, which
+favours hosts with low immunity. In young children the first effect
+dominates: where most of the cell has never been infected, the infected
+carry several times the cell’s mean immunity. In older children and
+adults the states differ by a few per cent, and the second effect shows:
+D and T hosts sit slightly below A hosts.</p>
+<div class="figure" style="text-align: left">
+<img src="model_files/figure-html/by-state-1.png" class="r-plt" alt="**Figure 5.** Mean clinical immunity of the hosts in each infection state, relative to the mean of their whole cell, by age (middle biting class). The uninfected (S) carry less than their cell's mean and the infected more, most of all in young children at low transmission. T hosts follow D, and P hosts follow D and T. Blood-stage and severe immunity show the same pattern." width="100%"><p class="caption">
+<strong>Figure 5.</strong> Mean clinical immunity of the hosts in each
+infection state, relative to the mean of their whole cell, by age
+(middle biting class). The uninfected (S) carry less than their cell’s
+mean and the infected more, most of all in young children at low
+transmission. T hosts follow D, and P hosts follow D and T. Blood-stage
+and severe immunity show the same pattern.
+</p>
+</div>
+<p>The twin carries <code>ICA</code>, <code>ID</code> and
+<code>IVA</code> summed over the hosts of each of the six states (each
+state’s immunity “mass”, which divided by the state’s hosts gives their
+mean), and the sums move with the hosts: infected hosts take their
+boost, clinical cases carry the low-immunity side of their source state,
+and each state ages with the mean at its own upper edge. phi is taken
+for each source of an infection (S, A or U) at that state’s mean
+<code>ICA</code>, and theta likewise. Detection and infectiousness of A
+hosts, and PCR detection of U hosts, use their own state’s mean
+<code>ID</code>. Maternal immunity uses the cell mean. These mean
+immunities match those of the IBM’s people: for example S hosts’
+<code>ICA</code> is 21% below the cell mean in under-5s at EIR 1 and 7%
+at EIR 200.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="strains">Strains<a class="anchor" aria-label="anchor" href="#strains"></a>
 </h2>
-<p>hrp2malaRia gives each person counts of wild-type and deleted
-strains. Every new infection adds one strain, drawn from the lagged
-reservoir. A host with more than one strain loses each at rate
+<p><code>hrp2malaRia</code> gives each person counts of wild-type and
+deleted strains. Every new infection adds one strain, drawn from the
+lagged reservoir. A host with more than one strain loses each at rate
 <code>1 / (d.A + d.U)</code> while it is in D, A, U or T, and the last
 strain is never lost. T to P, U to S and death clear every strain. A
 host’s infectiousness is split pro rata, so the deleted reservoir gets
-<code>nD / n</code> of it.</p>
-<p>In the IBM host transitions depend on a host’s composition only
-through whether no wild-type strain is present at a treatment decision
-(a new infection or a non-malarial fever). The deleted count never
-changes a transition: it sets only the reservoir split
-<code>nD / n</code>.</p>
-<p><strong>Representation.</strong> Each infected state, in each cell,
-is indexed by the total strain count <code>n</code> (levels 1 to
-<code>K - 1</code> exact, and a tail for <code>K</code> or more) and
-whether any wild-type strain is present. Per level there are arrays for
-hosts with no wild-type strain (<code>a</code>), hosts with a wild-type
-strain present (<code>b</code>) and, for those, the summed deleted count
-(<code>bD</code>), a mean rather than a distribution. In the tail the
-model keeps the summed strain count in each class. The cost is linear in
-<code>K</code>, where a two-dimensional count grid would be
-quadratic.</p>
-<p><strong>Closures.</strong></p>
+<code>nD / n</code> of it, where <code>n</code> is the host’s strain
+count and <code>nD</code> its deleted strains.</p>
+<p>In the IBM, host transitions depend on a host’s strains only through
+whether no wild-type strain is present at a treatment decision (a new
+infection or a non-malarial fever). The deleted count never changes a
+transition: it sets only the reservoir split <code>nD / n</code>.</p>
+<p><strong>What is tracked.</strong> Each infected state, in each cell,
+is indexed by the strain count <code>n</code> and by whether any
+wild-type strain is present. Counts 1 to <code>K - 1</code> are tracked
+exactly; hosts with <code>K</code> or more strains are pooled in one
+level, the tail. For the hosts with a wild-type strain the twin carries
+their summed deleted strains, a mean rather than a distribution; for the
+pooled level it also carries the summed strains of each group.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th></th>
+<th>strain counts 1 to <code>K - 1</code>, each exactly</th>
+<th>
+<code>K</code> or more, pooled</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>hosts with no wild-type strain (all strains deleted)</td>
+<td>hosts (<code>a</code>)</td>
+<td>hosts (<code>a</code>) and their strains (<code>An</code>)</td>
+</tr>
+<tr class="even">
+<td>hosts with a wild-type strain</td>
+<td>hosts (<code>b</code>) and their deleted strains
+(<code>bD</code>)</td>
+<td>hosts (<code>b</code>), their deleted strains (<code>bD</code>) and
+all their strains (<code>Bn</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Indexing by count and wild-type presence, rather than by both counts
+(wild-type and deleted), makes the cost grow in proportion to
+<code>K</code> rather than with its square.</p>
+<div class="figure" style="text-align: left">
+<img src="model_files/figure-html/strains-1.png" class="r-plt" alt="**Figure 6.** How many strains infected hosts carry, at EIR 5 and 50, from the twin's state after a year's run. Counts 1 to 4 are tracked exactly (dark: a wild-type strain present; light: deleted strains only). Hosts with 5 or more are pooled; the pale bars show the shape the twin assumes inside the pooled level, from its mean count. The dashed line is the default cap, the dotted line the cap of 8 used in the validation." width="100%"><p class="caption">
+<strong>Figure 6.</strong> How many strains infected hosts carry, at EIR
+5 and 50, from the twin’s state after a year’s run. Counts 1 to 4 are
+tracked exactly (dark: a wild-type strain present; light: deleted
+strains only). Hosts with 5 or more are pooled; the pale bars show the
+shape the twin assumes inside the pooled level, from its mean count. The
+dashed line is the default cap, the dotted line the cap of 8 used in the
+validation.
+</p>
+</div>
+<p><strong>Closures.</strong> A closure is a rule that stands in for
+detail the twin does not track. The strain layer needs three.</p>
 <ul>
-<li>The chance of exactly one wild-type strain, given <code>n</code> and
-the deleted mean, comes from a zero-truncated binomial in the wild-type
-count (exact for <code>n</code> up to 2), read from a bilinear table.
-The deleted-moment update needs nothing else.</li>
-<li>The tail’s count is shifted-geometric from the tail mean, or a
-negative binomial of shape <code>tail_r</code>, and every tail host
-loses a strain with a probability common to both classes, so the tail’s
-total flows do not depend on class.</li>
-<li>The tail’s reservoir split is pooled over both classes,
-<code>sum(nD) / sum(n)</code> times the tail mass. It is exact when
-strain labels are neutral, which matters: a split that is not neutral
-manufactures selection. Under neutrality every level and the tail keep
-the same deleted share.</li>
+<li>The chance that exactly one strain is wild-type, given
+<code>n</code> and the mean deleted count, is needed when a host loses a
+strain (losing its only wild-type strain moves it to the deleted-only
+group). The twin takes the wild-type count as binomial, as if each
+strain were wild-type independently, conditioned on at least one being
+wild-type (a zero-truncated binomial; exact for <code>n</code> up to 2),
+and reads it from a precomputed table, interpolated in both directions
+(<code><a href="../reference/p1_closure.html">p1_closure()</a></code> is the same lookup in R). The update of the
+deleted counts needs nothing else.</li>
+<li>Inside the pooled level the count is taken to be shifted-geometric
+(each count above <code>K</code> less likely than the one below by a
+constant factor, set by the level’s mean count), or negative binomial of
+shape <code>tail_r</code> (a geometric is shape 1; larger shapes are
+closer to Poisson). Every pooled host loses a strain with a probability
+common to both groups, so the pooled level’s total flows do not depend
+on the group.</li>
+<li>The pooled level’s share of the deleted reservoir. Each host splits
+its infectiousness equally among its strains, so what counts is each
+pooled host’s deleted share <code>nD / n</code>, and under selection
+that share falls with the strain count. The twin takes a host’s deleted
+share as a straight line in <code>1 / n</code> through two points: the
+exact level <code>K - 1</code>, and the pooled level’s deleted share of
+strains, <code>sum(nD) / sum(n)</code> over both groups, at its mean
+count. It then averages the line over the pooled counts. When strain
+labels are neutral (deleted and wild-type strains behave the same) the
+line is flat and the split is exact, which matters: a split that is not
+neutral manufactures selection. Under neutrality every level and the
+pooled level keep the same deleted share.</li>
 </ul>
-<p><strong>The cap <code>K</code>.</strong> In a single-cell test (fixed
-infection hazard, clinical probability and deleted share of
-inoculations, against an exact two-dimensional grid) the error in the
-selection signal, the log-odds gain of the deleted share, falls with
-<code>K</code>. At <code>K = 3</code> it is at most 4% in most cells, at
-<code>K = 5</code> at most 5% in most with a worst of 15% in cells of
-high hazard and low clinical probability, and at <code>K = 8</code> at
-most 2% in most with a worst of 8%. The remaining error is the tail’s
-split at high hazard, where the true signal is also smallest. The
-whole-model strain-cap claim in the validation article compares the
-selection coefficient at several <code>K</code>.</p>
+<p><strong>The cap <code>K</code>.</strong> Many hosts sit above the cap
+at high transmission (Figure 6), but they still count in full: the
+pooled level keeps their number, their total strains and their deleted
+strains, split by whether a wild-type strain is present, which is all a
+treatment decision looks at. What it approximates is how those strains
+are spread among the pooled hosts, and that matters little once hosts
+carry many strains.</p>
+<p>The selection coefficient, the yearly gain in the log-odds of the
+deleted share, is within 0.5% of its value at <code>K = 30</code> with a
+cap of 8, the cap the validation uses, and within 1.4% with the default
+cap of 5 (at EIR 2, 20 and 100; the strain-cap claim of the validation
+article).</p>
+<p>In a single-cell test (fixed infection chance, chance of clinical
+disease and deleted share of new infections, against an exact grid of
+both counts) the error in the selection signal, the gain in the log-odds
+of the deleted share, falls with <code>K</code>. At <code>K = 3</code>
+it is at most 4% in most cells, at <code>K = 5</code> at most 5% in most
+with a worst of 15% in cells of high infection chance and low chance of
+clinical disease, and at <code>K = 8</code> at most 2% in most with a
+worst of 8%. The remaining error is the pooled level’s split at high
+infection chance, where the true signal is also smallest.</p>
 </div>
 <div class="section level2">
 <h2 id="treatment-diagnostics-and-fevers">Treatment, diagnostics and fevers<a class="anchor" aria-label="anchor" href="#treatment-diagnostics-and-fevers"></a>
@@ -280,46 +630,47 @@ probability</p>
 <p><strong>Time-varying inputs.</strong> <code>ft</code>,
 <code>rdt_det</code>, <code>rdt_nonadherence</code> and
 <code>microscopy_use</code> take values at knot times <code>tt</code>
-(days), held constant between knots by odin2’s
+(days), held constant between knots by <code>odin2</code>’s
 <code>interpolate()</code>. A knot at time <code>t</code> holds from day
-<code>t + 1</code>, so hrp2malaRia’s value for day <code>d</code> of its
-run (its inputs are one value per day) is the twin’s knot at time
-<code>d - 1</code>. A constant series reproduces the scalar run bit for
-bit, and a step equals stopping and restarting from the saved state with
-the new value.</p>
-<p><strong>The threshold switch.</strong> hrp2malaRia keeps each day’s
-clinical cases, and those carrying only deleted strains, over the whole
-population in a 365-day window that it empties at seeding. At the start
-of each day with the window full (from day 366), if the window’s share
-of deletion-only cases exceeds <code>switch_threshold</code>, the switch
-triggers that day. From <code>round(365 x switch_delay)</code> days
-later, that day included, microscopy use is
-<code>switch_microscopy_use</code>. The twin keeps the same window of
-its expected daily cases and applies the same rule on the same days, so
-it triggers where the expected share first crosses the threshold. A run
-with the switch equals one without it whose microscopy use steps on the
-switch day.</p>
+<code>t + 1</code>, so <code>hrp2malaRia</code>’s value for day
+<code>d</code> of its run (its inputs are one value per day) is the
+twin’s knot at time <code>d - 1</code>. A constant series reproduces the
+scalar run bit for bit, and a step equals stopping and restarting from
+the saved state with the new value.</p>
+<p><strong>The threshold switch.</strong> <code>hrp2malaRia</code> keeps
+each day’s clinical cases, and those carrying only deleted strains, over
+the whole population in a 365-day window that it empties at seeding
+(when deleted strains are introduced). At the start of each day with the
+window full (from day 366), if the window’s share of deletion-only cases
+exceeds <code>switch_threshold</code>, the switch triggers that day.
+From <code>round(365 x switch_delay)</code> days later, that day
+included, microscopy use is <code>switch_microscopy_use</code>. The twin
+keeps the same window of its expected daily cases and applies the same
+rule on the same days, so it triggers where the expected share first
+crosses the threshold. A run with the switch equals one without it whose
+microscopy use steps on the switch day.</p>
 <p><strong>Non-malarial fevers (<code>nmf = TRUE</code>).</strong> Each
 day, after infection and progression and before strain loss, every host
 has a fever with probability <code>1 - exp(-r / 365)</code>, with
-<code>r</code> from hrp2malaRia’s age bands
+<code>r</code> from <code>hrp2malaRia</code>’s age bands
 (<code>fever.age.breaks</code>, <code>annual.nmf.per.age.bracket</code>
 times <code>nmf.multiplier</code>), averaged over each age group.
-Treatment is sought with probability <code>ft</code> (hrp2malaRia
-0.2.2). A host in D or A with a wild-type strain goes to T with its
-strains with probability <code>ft</code>, and otherwise with probability
-<code>ft</code> times <code>qd</code>. A host in S goes to P, and one in
-U to T with its strains, with probability <code>rdt_nonadherence</code>
-times <code>ft</code>. T and P are untouched, and treatment of a fever
-is not counted as incidence. The refractory and variance closures take a
-treated fever as the chance a D or A host is sent to T.</p>
+Treatment is sought with probability <code>ft</code>
+(<code>hrp2malaRia</code> 0.2.2). A host in D or A with a wild-type
+strain goes to T with its strains with probability <code>ft</code>, and
+otherwise with probability <code>ft</code> times <code>qd</code>. A host
+in S goes to P, and one in U to T with its strains, with probability
+<code>rdt_nonadherence</code> times <code>ft</code>. T and P are
+untouched, and treatment of a fever is not counted as incidence. The
+refractory and variance closures take a treated fever as the chance a D
+or A host is sent to T.</p>
 </div>
 <div class="section level2">
-<h2 id="severe-disease-and-deaths">Severe disease and deaths<a class="anchor" aria-label="anchor" href="#severe-disease-and-deaths"></a>
+<h2 id="severe">Severe disease and deaths<a class="anchor" aria-label="anchor" href="#severe"></a>
 </h2>
 <p>Severe disease and deaths are outputs only: they do not feed back
-into the dynamics. They follow hrp2malaRia 0.2.0, which follows
-malariasimulation’s severe disease.</p>
+into the dynamics. They follow <code>hrp2malaRia</code> 0.2.0, which
+follows the severe disease of <a href="https://mrc-ide.github.io/malariasimulation/" class="external-link"><code>malariasimulation</code></a>.</p>
 <p>Every new infection of an S, D, A or U host is severe with
 probability</p>
 <p><code>theta = theta0 (theta1 + (1 - theta1) / (1 + fv ((IVA + IVM) / IV0)^kV))</code>,</p>
@@ -327,42 +678,42 @@ probability</p>
 <code>IVA</code>, the acquired severe immunity, is boosted like
 <code>ICA</code> (refractory <code>uV</code>) and decays at
 <code>d.VA</code>; <code>IVM</code> is maternal. Unlike
-malariasimulation, there is no +0.5 offset, as for hrp2malaRia’s phi.
-Severe disease is independent of whether the infection is clinical or
-treated.</p>
+<code>malariasimulation</code>, there is no +0.5 offset, as for
+<code>hrp2malaRia</code>’s phi. Severe disease is independent of whether
+the infection is clinical or treated.</p>
 <p><code>IVA</code> is carried as <code>ICA</code> is: a cell mean, with
-<code>ica_var</code> its within-cell variance (with the same boost
-renewal Fano factor at its refractory period), and with
-<code>imm_state</code> its masses by state, where clinical cases carry
-<code>ICA</code>’s low-immunity ratio (the two are boosted by the same
-infections and decay at the same rate). theta is taken by source state
-at that state’s mean <code>IVA</code> plus the mean boost and
-<code>IVM</code>.</p>
-<p>Within a cell <code>IVA</code> is a decayed count with an atom at
-exactly 0, the hosts never boosted, which carry 15-85% of severe cases
-at EIR 2. The twin carries the never-boosted share <code>p0</code> too
-(aged as <code>IVA</code>: in the daily groups it leaves at the
-infectable share once a boost is allowed, and beyond them all such hosts
-are in S). With <code>ica_var</code> theta is taken over an atom at 0
-(with <code>imm_state</code>, a share <code>min(p0 N / S, 1)</code> of S
-hosts) plus a gamma for the boosted hosts, with their conditional mean
-and the variance about their state means from the cell’s variance, on
-the 9 normal nodes by the Wilson-Hilferty cube. Every host, the atom
-included, takes the mean boost. theta at the mean <code>IVA</code> would
-give about 9% fewer severe cases at all ages.</p>
-<p>Deaths follow postie. A new infection causes a death with
-probability</p>
+<code>ica_var</code> its within-cell variance (with the same Fano factor
+of the boosts at its refractory period), and with <code>imm_state</code>
+its masses by state, where clinical cases carry <code>ICA</code>’s
+low-immunity ratio (the two are boosted by the same infections and decay
+at the same rate). theta is taken by source state at that state’s mean
+<code>IVA</code> plus the mean boost and <code>IVM</code>.</p>
+<p>The never-boosted share <code>p0</code> (the hosts at exactly zero
+<code>IVA</code>; see the end of <a href="#spread">Within-cell spread of
+immunity</a>) is aged as <code>IVA</code>: in the daily groups it leaves
+at the infectable share once a boost is allowed, and beyond them all
+such hosts are in S. With <code>ica_var</code> theta is taken over the
+lump at 0 (with <code>imm_state</code>, a share
+<code>min(p0 N / S, 1)</code> of S hosts) plus a gamma for the boosted
+hosts, with their mean and their variance about their state means from
+the cell’s variance. The gamma is evaluated at the same nine quadrature
+points, turned into gamma values by a standard approximation (the
+Wilson-Hilferty cube root). Every host, those at zero included, takes
+the day’s mean boost. With the spread off, theta is taken at the cell’s
+mean <code>IVA</code>.</p>
+<p>Deaths follow <a href="https://github.com/mrc-ide/postie" class="external-link"><code>postie</code></a>. A new
+infection causes a death with probability</p>
 <p><code>theta (0.58 p + 1 - p) 0.2244</code>,</p>
 <p>where <code>p</code> is the share treated and
 <code>0.2244 = (0.8 x 0.065 + 0.2 x 0.60) / 0.8 / (0.1 x 0.58 + 0.9)</code>.
-The constants are postie’s: hospitalised severe cases are 80% of all
-severe cases, with case fatality 0.065 in hospital and 0.60 outside, and
-treatment cuts the risk of death by a relative 0.58 against a baseline
-coverage of 0.1. The hrp2-specific part is <code>p</code>, which is
-<code>ft</code> times the infection’s detection: 1 if a wild-type strain
-is present after the new strain (for S and U hosts, only the new
-strain), else <code>qd</code>. So a deletion-only case that the RDT
-misses raises deaths.</p>
+The constants are <code>postie</code>’s: hospitalised severe cases are
+80% of all severe cases, with case fatality 0.065 in hospital and 0.60
+outside, and treatment cuts the risk of death by a relative 0.58 against
+a baseline coverage of 0.1. The hrp2-specific part is <code>p</code>,
+which is <code>ft</code> times the infection’s detection: 1 if a
+wild-type strain is present after the new strain (for S and U hosts,
+only the new strain), else <code>qd</code>. So a deletion-only case that
+the RDT misses raises deaths.</p>
 </div>
 <div class="section level2">
 <h2 id="seasonality">Seasonality<a class="anchor" aria-label="anchor" href="#seasonality"></a>
@@ -371,45 +722,48 @@ misses raises deaths.</p>
 <code>mv0 mu0</code> is multiplied by the day’s value of an annual
 profile (<code>season</code>, for days of the year 1-365).
 <code><a href="../reference/seasonality_profile.html">seasonality_profile()</a></code> builds the profile from the seven
-Fourier terms <code>ss</code> as hrp2malaRia’s
+Fourier terms <code>ss</code> of rainfall as <code>hrp2malaRia</code>’s
 <code>seasonality()</code> does: normalised to mean 1 and floored at
 0.001. The IBM’s mosquito step to global time <code>T</code> takes day
-<code>T mod 365 + 1</code>. In a continuation call hrp2malaRia’s
-<code>theta</code> keeps the burn-in’s phase (only when <code>ss</code>
-is given again), so the twin’s time 0 is given as the IBM’s global time
-at seeding (<code>season_t0</code>).</p>
+<code>T mod 365 + 1</code>. In a continuation call
+<code>hrp2malaRia</code>’s <code>theta</code> keeps the burn-in’s phase
+(only when <code>ss</code> is given again), so the twin’s time 0 is
+given as the IBM’s global time at seeding (<code>season_t0</code>).</p>
 <p>The density <code>mv0</code> is kept, so the realised annual EIR
 falls under strong seasonality: adult EIR by 11% in the twin and by 10
 to 15% in the IBM for Haut-Katanga’s profile at EIR 5 and 50, and by
-0.4% for Equateur’s milder profile.</p>
+0.4% for Equateur’s milder profile (two provinces of the Democratic
+Republic of the Congo).</p>
 <p>There is no exact periodic start.
-<code>hrp2march_run(burn_years = )</code> runs hrp2malaRia’s burn-in
-(every strain detected, fitness 1, no switch) from the non-seasonal
-start at the same density, then empties the switch window. The cycle
-repeats to 0.1% in PfPR 2-10 and clinical incidence after 15-19 years
-for the strong profile (0.3-0.45% after 10, 1-1.6% after 5) and after
-3-4 years for the mild one. The slow part is immunity settling to the
-lower annual transmission. A start from the non-seasonal equilibrium at
-the matching annual EIR shortens this to 11 years at EIR 5.</p>
+<code>hrp2march_run(burn_years = )</code> runs
+<code>hrp2malaRia</code>’s burn-in (the years before seeding: every
+strain detected, fitness 1, no switch) from the non-seasonal start at
+the same density, then empties the switch window. The cycle repeats to
+0.1% in PfPR 2-10 and clinical incidence after 15-19 years for the
+strong profile (0.3-0.45% after 10, 1-1.6% after 5) and after 3-4 years
+for the mild one. The slow part is immunity settling to the lower annual
+transmission. A start from the non-seasonal equilibrium at the matching
+annual EIR shortens this to 11 years at EIR 5.</p>
 </div>
 <div class="section level2">
 <h2 id="the-start-state">The start state<a class="anchor" aria-label="anchor" href="#the-start-state"></a>
 </h2>
 <p><code><a href="../reference/hrp2march_parameters.html">hrp2march_parameters()</a></code> solves the model’s equilibrium
 for the input EIR and the first value of <code>ft</code>, with every
-strain detected and full adherence, as hrp2malaRia’s burn-in runs. With
-fevers on, the start is the fevers-on steady state at the IBM’s
-fever-free mosquito density. The solution iterates the cell,
-immunity-by-state and strain layers to their fixed point (a 6 by 6
-system per biting class for the state masses) and finds the infectious
-mosquito density by a secant search. Then the strains are assigned: each
-strain is deleted independently with probability <code>init_freq</code>,
-which remixes the classes in closed form, as <code>freq.adjust</code>
-does in the IBM. With no selection (<code>rdt_det = 1</code>,
-<code>fitness = 1</code>) the strain labels are neutral, so the model
-stays at its start for as long as it runs, at whatever deleted share is
-given. With non-adherence above zero, S and U fevers then start a small
-transient at day 0, as they do in the IBM at seeding.</p>
+strain detected and full adherence, as <code>hrp2malaRia</code>’s
+burn-in runs. With fevers on, the start is the fevers-on steady state at
+the IBM’s fever-free mosquito density. The solution repeats an update of
+the cell, immunity-by-state and strain layers until nothing changes (a
+fixed point; for the state masses, a 6 by 6 linear system per biting
+class), and finds the density of infectious mosquitoes by a root search.
+Then the strains are assigned: each strain is deleted independently with
+probability <code>init_freq</code>, which remixes the groups in closed
+form, as <code>freq.adjust</code> does in the IBM. With no selection
+(<code>rdt_det = 1</code>, <code>fitness = 1</code>) the strain labels
+are neutral, so the model stays at its start for as long as it runs, at
+whatever deleted share is given. With non-adherence above zero, S and U
+fevers then start a small transient at day 0, as they do in the IBM at
+seeding.</p>
 </div>
 <div class="section level2">
 <h2 id="outputs-follow-the-ibms-definitions">Outputs follow the IBM’s definitions<a class="anchor" aria-label="anchor" href="#outputs-follow-the-ibms-definitions"></a>
@@ -432,10 +786,11 @@ cap.</li>
 </ul>
 </div>
 <div class="section level2">
-<h2 id="following-hrp2malaria-versions">Following hrp2malaRia versions<a class="anchor" aria-label="anchor" href="#following-hrp2malaria-versions"></a>
+<h2 id="following-hrp2malaria-versions">Following <code>hrp2malaRia</code> versions<a class="anchor" aria-label="anchor" href="#following-hrp2malaria-versions"></a>
 </h2>
-<p><code>ibm_version</code> sets every behaviour that hrp2malaRia 0.2.3
-fixes, so the twin flips with the IBM.</p>
+<p><code>ibm_version</code> sets every behaviour that
+<code>hrp2malaRia</code> 0.2.3 fixes, so the twin flips with the
+IBM.</p>
 <table class="table">
 <colgroup>
 <col width="33%">

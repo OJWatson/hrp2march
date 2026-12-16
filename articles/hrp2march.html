@@ -68,30 +68,32 @@
 
     
     
-<p>hrp2march is a deterministic version of <a href="https://github.com/OJWatson/hrp2malaRia" class="external-link">hrp2malaRia</a>, the
-individual-based model (IBM) of the spread of pfhrp2/3 deleted malaria
-parasites under selection by rapid diagnostic tests (RDTs). It follows
-the average of the IBM’s population instead of simulating people, so a
-20 year scenario is one run of well under a minute and gives one answer,
-with no seeds. One model gives prevalence, clinical, severe and fatal
-malaria, and the deleted share of the parasites, and it can switch
-diagnostics part-way through a scenario.</p>
-<p>The twin’s version number follows the hrp2malaRia version it mirrors
-by default. The model article, <code>vignette("model")</code> on the
-package site, describes how it is built, and the validation article
-compares it with a bank of IBM runs.</p>
+<p><a href="https://github.com/OJWatson/hrp2march" class="external-link"><code>hrp2march</code></a>
+is a deterministic version of <a href="https://github.com/OJWatson/hrp2malaRia" class="external-link"><code>hrp2malaRia</code></a>,
+the individual-based model (IBM) of the spread of pfhrp2/3 deleted
+malaria parasites under selection by rapid diagnostic tests (RDTs). It
+follows the average of the IBM’s population instead of simulating
+people, so a 20 year scenario is one run of well under a minute and
+gives one answer, with no seeds. One model gives prevalence, clinical,
+severe and fatal malaria, and the deleted share of the parasites, and it
+can switch diagnostics part-way through a scenario.</p>
+<p>The twin’s version number follows the <code>hrp2malaRia</code>
+version it mirrors by default. The <a href="https://ojwatson.github.io/hrp2march/articles/model.html">model
+article</a> on the package site describes how it is built, and the <a href="https://ojwatson.github.io/hrp2march/articles/validation.html">validation
+article</a> compares it with a bank of IBM runs.</p>
 <div class="section level2">
 <h2 id="a-first-run">A first run<a class="anchor" aria-label="anchor" href="#a-first-run"></a>
 </h2>
 <p><code><a href="../reference/hrp2march_parameters.html">hrp2march_parameters()</a></code> builds the inputs of one run,
 including the start state, and <code><a href="../reference/hrp2march_run.html">hrp2march_run()</a></code> runs them.
 The start is the model’s equilibrium at the transmission you ask for,
-with 6% of strains deleted. <code>EIR</code> is hrp2malaRia’s annual EIR
-input, and <code>ft</code> the share of fevers for which treatment is
-sought. With <code>rdt_det = 0</code> an RDT never detects a host that
-carries only deleted strains, so a clinical case with deleted strains
-alone goes untreated (unless microscopy or non-adherence to the test
-result treats it), and deleted strains are selected for.</p>
+with 6% of strains deleted. <code>EIR</code> is
+<code>hrp2malaRia</code>’s annual EIR input, and <code>ft</code> the
+share of fevers for which treatment is sought. With
+<code>rdt_det = 0</code> an RDT never detects a host that carries only
+deleted strains, so a clinical case with deleted strains alone goes
+untreated (unless microscopy or non-adherence to the test result treats
+it), and deleted strains are selected for.</p>
 <p>The default grid (<code>n_age = 120</code> age groups,
 <code>n_het = 5</code> biting classes and <code>K = 5</code> strains)
 takes tens of seconds to set up and a few more to run 20 years. This
@@ -236,13 +238,14 @@ years.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">step</span><span class="op">$</span><span class="va">day</span> <span class="op">/</span> <span class="fl">365</span>, <span class="va">step</span><span class="op">$</span><span class="va">freq_strain</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"constant"</span>, <span class="st">"microscopy for half of cases from year 3"</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fl">1</span>, lwd <span class="op">=</span> <span class="fl">2</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="hrp2march_files/figure-html/step-plot-1.png" class="r-plt" alt="Selection slowing after microscopy is introduced at year three" width="650"></p>
-<p>hrp2malaRia’s threshold switch changes the diagnostic within the run.
-Once the share of the last 365 days’ clinical cases that carry only
-deleted strains passes <code>switch_threshold</code>, microscopy use
-becomes <code>switch_microscopy_use</code> <code>switch_delay</code>
-years later. The twin evaluates the rule on its expected cases, so it
-triggers where that share first crosses the threshold. The window must
-hold a full year of cases, so the earliest trigger is day 366.</p>
+<p><code>hrp2malaRia</code>‘s threshold switch changes the diagnostic
+within the run. Once the share of the last 365 days’ clinical cases that
+carry only deleted strains passes <code>switch_threshold</code>,
+microscopy use becomes <code>switch_microscopy_use</code>
+<code>switch_delay</code> years later. The twin evaluates the rule on
+its expected cases, so it triggers where that share first crosses the
+threshold. The window must hold a full year of cases, so the earliest
+trigger is day 366.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hrp2march_run.html">hrp2march_run</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">hrp2march_parameters</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>EIR <span class="op">=</span> <span class="fl">20</span>, rdt_det <span class="op">=</span> <span class="fl">0</span>, switch_threshold <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>                                                      switch_delay <span class="op">=</span> <span class="fl">1</span>, switch_microscopy_use <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="va">grid</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -262,11 +265,11 @@ hold a full year of cases, so the earliest trigger is day 366.</p>
 <h2 id="non-malarial-fevers">Non-malarial fevers<a class="anchor" aria-label="anchor" href="#non-malarial-fevers"></a>
 </h2>
 <p>Setting <code>nmf = TRUE</code> adds non-malarial fevers by
-hrp2malaRia’s age bands. Treatment is sought for a fever with
-probability <code>ft</code>, so infected hosts with a fever are tested
-and, if the RDT misses their deleted strains, left untreated, while
-others are treated and cleared. Treated fevers lower prevalence and
-strengthen selection.</p>
+<code>hrp2malaRia</code>’s age bands. Treatment is sought for a fever
+with probability <code>ft</code>, so infected hosts with a fever are
+tested and, if the RDT misses their deleted strains, left untreated,
+while others are treated and cleared. Treated fevers lower prevalence
+and strengthen selection.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fev</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hrp2march_run.html">hrp2march_run</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">hrp2march_parameters</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>EIR <span class="op">=</span> <span class="fl">20</span>, rdt_det <span class="op">=</span> <span class="fl">0</span>, nmf <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="va">grid</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                     <span class="fl">10</span> <span class="op">*</span> <span class="fl">365</span>, every <span class="op">=</span> <span class="fl">30</span><span class="op">)</span><span class="op">$</span><span class="va">out</span></span>
@@ -281,7 +284,7 @@ strengthen selection.</p>
 </h2>
 <p><code>season</code> takes 365 daily multipliers of mosquito
 emergence, which <code><a href="../reference/seasonality_profile.html">seasonality_profile()</a></code> builds from the
-seven Fourier terms of rainfall, as hrp2malaRia does (its
+seven Fourier terms of rainfall, as <code>hrp2malaRia</code> does (its
 <code>DRC</code> data holds them by province). The start state has no
 seasonality, so run a burn-in first with <code>burn_years</code>: it
 runs the years before time 0 under the reference burn-in (every strain

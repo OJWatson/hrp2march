@@ -1,7 +1,7 @@
 # Getting started with hrp2march
 
-hrp2march is a deterministic version of
-[hrp2malaRia](https://github.com/OJWatson/hrp2malaRia), the
+[`hrp2march`](https://github.com/OJWatson/hrp2march) is a deterministic
+version of [`hrp2malaRia`](https://github.com/OJWatson/hrp2malaRia), the
 individual-based model (IBM) of the spread of pfhrp2/3 deleted malaria
 parasites under selection by rapid diagnostic tests (RDTs). It follows
 the average of the IBM’s population instead of simulating people, so a
@@ -10,10 +10,12 @@ with no seeds. One model gives prevalence, clinical, severe and fatal
 malaria, and the deleted share of the parasites, and it can switch
 diagnostics part-way through a scenario.
 
-The twin’s version number follows the hrp2malaRia version it mirrors by
-default. The model article, `vignette("model")` on the package site,
-describes how it is built, and the validation article compares it with a
-bank of IBM runs.
+The twin’s version number follows the `hrp2malaRia` version it mirrors
+by default. The [model
+article](https://ojwatson.github.io/hrp2march/articles/model.html) on
+the package site describes how it is built, and the [validation
+article](https://ojwatson.github.io/hrp2march/articles/validation.html)
+compares it with a bank of IBM runs.
 
 ## A first run
 
@@ -21,7 +23,7 @@ bank of IBM runs.
 builds the inputs of one run, including the start state, and
 [`hrp2march_run()`](https://ojwatson.github.io/hrp2march/reference/hrp2march_run.md)
 runs them. The start is the model’s equilibrium at the transmission you
-ask for, with 6% of strains deleted. `EIR` is hrp2malaRia’s annual EIR
+ask for, with 6% of strains deleted. `EIR` is `hrp2malaRia`’s annual EIR
 input, and `ft` the share of fevers for which treatment is sought. With
 `rdt_det = 0` an RDT never detects a host that carries only deleted
 strains, so a clinical case with deleted strains alone goes untreated
@@ -139,7 +141,7 @@ legend("topleft", c("constant", "microscopy for half of cases from year 3"), lty
 ![Selection slowing after microscopy is introduced at year
 three](hrp2march_files/figure-html/step-plot-1.png)
 
-hrp2malaRia’s threshold switch changes the diagnostic within the run.
+`hrp2malaRia`‘s threshold switch changes the diagnostic within the run.
 Once the share of the last 365 days’ clinical cases that carry only
 deleted strains passes `switch_threshold`, microscopy use becomes
 `switch_microscopy_use` `switch_delay` years later. The twin evaluates
@@ -171,7 +173,7 @@ switch](hrp2march_files/figure-html/switch-plot-1.png)
 
 ## Non-malarial fevers
 
-Setting `nmf = TRUE` adds non-malarial fevers by hrp2malaRia’s age
+Setting `nmf = TRUE` adds non-malarial fevers by `hrp2malaRia`’s age
 bands. Treatment is sought for a fever with probability `ft`, so
 infected hosts with a fever are tested and, if the RDT misses their
 deleted strains, left untreated, while others are treated and cleared.
@@ -192,7 +194,7 @@ rbind(fevers_off = c(pfpr_210 = sel$strong$pfpr_210[1], deleted_share_year_10 = 
 
 `season` takes 365 daily multipliers of mosquito emergence, which
 [`seasonality_profile()`](https://ojwatson.github.io/hrp2march/reference/seasonality_profile.md)
-builds from the seven Fourier terms of rainfall, as hrp2malaRia does
+builds from the seven Fourier terms of rainfall, as `hrp2malaRia` does
 (its `DRC` data holds them by province). The start state has no
 seasonality, so run a burn-in first with `burn_years`: it runs the years
 before time 0 under the reference burn-in (every strain detected, no
