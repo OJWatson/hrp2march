@@ -18,8 +18,8 @@ The package compiles its model on installation, so it needs a C++ toolchain.
 remotes::install_github("OJWatson/hrp2march")
 ```
 
-The dependencies dust2, odin2 and monty are on the [mrc-ide r-universe](https://mrc-ide.r-universe.dev), and
-malariaEquilibrium on GitHub, and both are found from the package's `DESCRIPTION`.
+The dependencies dust2, monty, odin2 and malariaEquilibrium are not on CRAN. They are installed from GitHub (mrc-ide)
+through the package's `DESCRIPTION`, or as binaries from the [mrc-ide r-universe](https://mrc-ide.r-universe.dev).
 
 ## Example
 
