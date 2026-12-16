@@ -1,0 +1,295 @@
+# The claims register.
+#
+# One entry per claim the twin (hrp2march) makes about agreeing with the individual-based model
+# (hrp2malaRia, the IBM), each with the criterion that decides it, the value measured, and a status.
+# The shape follows fleetcheck's register. validation/04_compare.R scores every claim it can, from the twin runs
+# and checks that validation/03_twin.R saved, and writes the measured value and status to results.csv;
+# `measured` and `status` stay empty here for those claims. The article joins the two.
+#
+# "The IBM replicate band" is the range in which a further IBM run falls 95% of the time: the median across the
+# IBM seeds plus or minus k times a smooth seed SD (a gamma GLM of the seed variance over the claim's grid),
+# with k set for the SD and the median both being estimated from a few seeds.
+#
+# A criterion is drawn from the mechanism, not from the observed number. A further IBM run falls outside the band
+# at 5% of points on average, so on a small grid it is often outside at more than 5% (at 2 or more of 24 cells
+# a third of the time). "The allowed number" is the most points a further IBM run would be outside 95% of the
+# time: the 95th percentile of a binomial count with a 5% chance per point (3 of 24 cells, 12 of 144 settings,
+# 163 of 2,880 points; it tends to 5% on a large grid). A twin that sits at the centre of the IBM is well inside
+# it. max_outside holds the 5% chance per point for the script.
+#
+# A "point" is one cell of the claim's grid: an EIR x ft cell for the baseline claims, a setting x year for
+# the spread claims, a setting for the selection coefficient.
+#
+# status: pass | fail
+
+# ---- before deletions are seeded (years -2 to 0 of the bank, NMF off) --------------------------------------
+
+- id: baseline-pfpr-210
+  group: baseline
+  claim: Microscopy prevalence in 2-10 year olds before deletions are seeded tracks the IBM across EIR and ft.
+  criterion: outside the IBM replicate band at no more than the allowed number of the cells of the EIR x ft grid
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, pre-seeding years
+  measured: ~
+  status: ~
+
+- id: baseline-pcr-210
+  group: baseline
+  claim: PCR prevalence in 2-10 year olds before deletions are seeded tracks the IBM across EIR and ft.
+  criterion: outside the IBM replicate band at no more than the allowed number of the cells of the EIR x ft grid
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, pre-seeding years
+  measured: ~
+  status: ~
+
+- id: baseline-prevalence
+  group: baseline
+  claim: All-age prevalence of infection before deletions are seeded tracks the IBM across EIR and ft.
+  criterion: outside the IBM replicate band at no more than the allowed number of the cells of the EIR x ft grid
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, pre-seeding years
+  measured: ~
+  status: ~
+
+- id: baseline-clinical-all
+  group: baseline
+  claim: All-age clinical incidence before deletions are seeded tracks the IBM across EIR and ft.
+  criterion: outside the IBM replicate band at no more than the allowed number of the cells of the EIR x ft grid
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, pre-seeding years
+  measured: ~
+  status: ~
+
+- id: baseline-clinical-u5
+  group: baseline
+  claim: Under-5 clinical incidence before deletions are seeded tracks the IBM across EIR and ft.
+  criterion: outside the IBM replicate band at no more than the allowed number of the cells of the EIR x ft grid
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, pre-seeding years
+  measured: ~
+  status: ~
+
+- id: baseline-eir-adult
+  group: baseline
+  claim: The EIR realised by adults tracks the IBM across the EIR input and ft.
+  criterion: outside the IBM replicate band at no more than the allowed number of the cells of the EIR x ft grid
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, pre-seeding years
+  measured: ~
+  status: ~
+
+- id: baseline-pcr-allage
+  group: baseline
+  claim: All-age PCR prevalence before deletions are seeded tracks the IBM across EIR and ft.
+  criterion: outside the IBM replicate band at no more than the allowed number of the cells of the EIR x ft grid
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, pre-seeding years
+  measured: ~
+  status: ~
+
+- id: baseline-states
+  group: baseline
+  claim: The share of the population in each infection state (S, D, A, U, T, P) tracks the IBM across EIR and ft.
+  criterion: >
+    outside the IBM replicate band at no more than the allowed number of the state x EIR x ft cells in which the IBM
+    median share is at least 1% of the population
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, pre-seeding years
+  measured: ~
+  status: ~
+  note: >
+    States below 1% (clinical states at low transmission) are drawn but not scored: their counts are small
+    and carry most of the IBM's noise.
+
+# ---- spread of deletions after seeding (6% of strains deleted at year 0, NMF off, no switch) ----------------
+
+- id: spread-deleted-share
+  group: spread
+  claim: The deleted share of strains in hosts follows the IBM over the 20 years after seeding.
+  criterion: >
+    outside the IBM replicate band at no more than the allowed number of the setting x year points (yearly means, years
+    1 to 20, every EIR x ft x selection x fitness setting)
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, years 1 to 20
+  measured: ~
+  status: ~
+
+- id: spread-deletion-only-cases
+  group: spread
+  claim: The share of clinical cases carrying only deleted strains follows the IBM over the 20 years after seeding.
+  criterion: >
+    outside the IBM replicate band at no more than the allowed number of the setting x year points (yearly means, years
+    1 to 20, every EIR x ft x selection x fitness setting)
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, years 1 to 20
+  measured: ~
+  status: ~
+
+- id: selection-coefficient
+  group: spread
+  claim: The selection coefficient, the yearly slope of the logit of the deleted strain share, matches the IBM.
+  criterion: >
+    outside the IBM replicate band of the slope at no more than the allowed number of settings (least-squares slope of the
+    logit of the yearly deleted share on year, years 1 to 20)
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, years 1 to 20
+  measured: ~
+  status: ~
+
+# ---- severe cases and deaths (NMF off, no switch) ---------------------------------------------------------
+
+- id: severe-cases
+  group: burden
+  claim: Severe cases, all ages and under 5, track the IBM before and after seeding.
+  criterion: >
+    outside the IBM replicate band at no more than the allowed number of the measure x EIR x ft cells before seeding (as the
+    baseline claims), and at no more than the allowed number of the measure x setting x year points after (yearly means, years 1 to
+    20, every EIR x ft x selection x fitness setting); measures: severe cases per person per year, all ages and
+    under 5
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, pre-seeding years and years 1 to 20
+  measured: ~
+  status: ~
+  note: >
+    Severe cases are the IBM's expected values, the sum over the day's new infections of the probability of severe
+    disease (malariasimulation's hospitalised severe cases at its baseline treatment coverage). The twin takes severe
+    immunity within a cell as an atom at zero (the hosts never boosted) plus a gamma for the rest (see the model
+    article); a log-normal closure instead leaves it about 1.8% low at all ages.
+
+- id: deaths
+  group: burden
+  claim: Deaths, all ages and under 5, track the IBM before and after seeding.
+  criterion: >
+    outside the IBM replicate band at no more than the allowed number of the measure x EIR x ft cells before seeding (as the
+    baseline claims), and at no more than the allowed number of the measure x setting x year points after (yearly means, years 1 to
+    20, every EIR x ft x selection x fitness setting); measures: deaths per person per year, all ages and under 5
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, pre-seeding years and years 1 to 20
+  measured: ~
+  status: ~
+  note: >
+    Deaths follow postie from each new infection's severe probability, with the treated share ft times the
+    infection's detection, so infections carrying only deleted strains that the test misses die more often. After
+    seeding this is the only route by which deletions change deaths.
+
+# ---- with non-malarial fevers (the bank's 24 NMF settings: central selection, fitness 1) ---------------------
+
+- id: nmf-baseline
+  group: nmf
+  claim: With non-malarial fevers on, prevalence, clinical incidence, adult EIR and state shares before seeding track the IBM.
+  criterion: >
+    as the baseline claims, with NMF on: outside the IBM replicate band at no more than the allowed number of the measure x EIR x ft
+    cells (PfPR 2-10, PCR 2-10, all-age prevalence, clinical incidence all ages and under 5, adult EIR, and the
+    state shares where the IBM median is at least 1% of the population)
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank's NMF settings, pre-seeding years
+  measured: ~
+  status: ~
+  note: >
+    The figure draws five of the scored measures, with the IBM with fevers off at the same settings for
+    reference (not scored). The lower panel shows the fever effect: each line as a change from the IBM with
+    fevers off.
+
+- id: nmf-spread
+  group: nmf
+  claim: With non-malarial fevers on, the spread of deletions follows the IBM.
+  criterion: >
+    as the spread claims, with NMF on: outside the IBM replicate band at no more than the allowed number of the setting x year
+    points of the deleted share (yearly means, years 1 to 20) and at no more than the allowed number of the selection coefficients
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank's NMF settings, years 1 to 20
+  measured: ~
+  status: ~
+  note: >
+    The IBM with fevers off at the same settings is drawn for reference (not scored), to show the size of the
+    fever effect the twin has to reproduce.
+
+# ---- checks on the twin itself -----------------------------------------------------------------------------
+
+- id: conservation
+  group: twin
+  claim: The twin conserves the population.
+  criterion: >
+    the population total is within 1e-10 of 1 on every day of a 20-year run at EIR 2, 20 and 100, with fevers
+    off and on
+  tol: 1.0e-10
+  evidence: validation/03_twin.R, scored by validation/04_compare.R
+  measured: ~
+  status: ~
+
+- id: flat-start
+  group: twin
+  claim: An undisturbed run holds the equilibrium it starts at.
+  criterion: >
+    prevalence (PfPR 2-10, PCR 2-10 and all ages, all-age infection), clinical incidence, severe cases, deaths and
+    adult EIR stay within 1e-6 of their day-1 values over 20 years at EIR 2, 20 and 100, with fevers off and on, and diagnostics that make
+    deletions neutral
+  tol: 1.0e-6
+  evidence: validation/03_twin.R, scored by validation/04_compare.R
+  measured: ~
+  status: ~
+
+- id: neutrality
+  group: twin
+  claim: Deleted strains with no advantage or cost keep their share.
+  criterion: >
+    the deleted strain share stays within 1e-5 of its seeded value over 20 years with rdt_det 1 and
+    fitness 1, with fevers off and on: from 6% at EIR 2, 20 and 100, and from 6%, 50% and 90% at EIR 2 and 200
+  tol: 1.0e-5
+  evidence: validation/03_twin.R, scored by validation/04_compare.R
+  measured: ~
+  status: ~
+
+- id: strain-cap
+  group: twin
+  claim: The cap on strains per host (K) does not change the selection coefficient.
+  criterion: >
+    the selection coefficient at the cap used for the comparison is within 1% of its value at K = 30, at
+    EIR 2, 20 and 100
+  tol: 0.01
+  evidence: validation/03_twin.R, scored by validation/04_compare.R
+  measured: ~
+  status: ~
+
+- id: run-time
+  group: twin
+  claim: A 20-year run is fast enough to replace many IBM runs.
+  criterion: a 20-year run at the cap used for the comparison takes under 30 s on one core
+  tol: 30
+  evidence: validation/03_twin.R, scored by validation/04_compare.R
+  measured: ~
+  status: ~
+
+# ---- the threshold switch (the bank's 9 switch settings: strong selection, ft 0.4, fitness 1, NMF off) -------
+
+- id: switch-timing
+  group: switch
+  claim: The year in which the share of clinical cases carrying only deleted strains first passes the switch threshold matches the IBM.
+  criterion: >
+    the twin's trigger year outside the IBM replicate band of the trigger year at no more than the allowed number of the switch
+    settings (EIR 5, 20, 100, threshold 5%, delays 0, 2 and 5 years); where no IBM seed triggers within the 20 years,
+    the twin is inside when it does not trigger either
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank's switch settings, column switch_trigger
+  measured: ~
+  status: ~
+  note: >
+    The IBM triggers on the first day the share of the last 365 days' clinical cases that carry only deleted strains
+    (counted over the whole population, not a sample) exceeds the threshold; its window is emptied at seeding, so it
+    can trigger from day 366. The twin evaluates the same quantity on the same days from its expected cases. A seed's
+    trigger does not depend on the delay, so the band is fitted on the EIR cells; with two EIRs that trigger, each keeps
+    its own seed SD.
+
+- id: switch-spread
+  group: switch
+  claim: The deleted share of strains and the share of clinical cases carrying only deleted strains follow the IBM before and after the switch to tests that do not rely on hrp2.
+  criterion: >
+    outside the IBM replicate band at no more than the allowed number of the setting x year points (yearly means, years 1 to 20, the
+    9 switch settings) for the deleted share and for the deletion-only share of clinical cases each
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank's switch settings, years 1 to 20
+  measured: ~
+  status: ~
+  note: >
+    From the switch on, microscopy use is 1 (switch.microscopy.use), so every case carrying only deleted strains is
+    detected and deletions are neutral.

@@ -1,0 +1,446 @@
+---
+title: "Validation against the individual-based model"
+output:
+  rmarkdown::html_document:
+    toc: true
+    toc_depth: 2
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", echo = FALSE, message = FALSE, warning = FALSE,
+                      dev = "png", dpi = 110, fig.align = "left", out.width = "100%")
+library(ggplot2); library(patchwork)
+
+# The bank this page is rendered from.
+bank_name <- "bank"
+
+# This page reads only the files validation/03_twin.R and validation/04_compare.R saved; it never runs a model.
+root <- getwd(); while (!file.exists(file.path(root, "DESCRIPTION")) && dirname(root) != root) root <- dirname(root)
+vdir <- file.path(root, "validation")
+stem <- sub("bank$", "", bank_name)
+bank <- readRDS(file.path(vdir, paste0(bank_name, ".rds")))
+twin <- readRDS(file.path(vdir, paste0(stem, "twin.rds")))
+res <- read.csv(file.path(vdir, paste0(stem, "results.csv")), stringsAsFactors = FALSE)
+pts <- read.csv(file.path(vdir, paste0(stem, "points.csv")), stringsAsFactors = FALSE)
+reg <- yaml::read_yaml(file.path(vdir, "claims.yml"))
+stopifnot(all(res$bank == bank_name))
+
+claims <- do.call(rbind, lapply(reg, function(x) data.frame(
+  id = x$id, group = x$group, claim = x$claim, criterion = x$criterion, evidence = x$evidence,
+  note = if (is.null(x$note)) "" else gsub("\\s+", " ", trimws(x$note)), stringsAsFactors = FALSE)))
+claims <- merge(claims, res[c("id", "measured", "status", "bias_cell", "bias_text")], by = "id", sort = FALSE)
+claims <- claims[match(vapply(reg, `[[`, "", "id"), claims$id), ]
+claims$status <- ifelse(startsWith(claims$status, "pending"), "pending", claims$status)
+claims$criterion <- gsub("\\s+", " ", trimws(claims$criterion))
+
+# what the bank is
+des <- attr(bank, "design")
+if (is.null(des)) des <- list(N = 1e5, burn_in_years = 40, years_after = 20)
+des$settings <- length(unique(bank$id)); des$seeds <- length(unique(bank$seed))
+tdes <- attr(twin, "design")
+num <- function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
+```
+
+```{r banner, results = "asis"}
+cat(sprintf(paste0("<p class='banner'><strong>Reference bank.</strong> This page is rendered from <code>%s.rds</code>: %d settings with ",
+  "%d seeds each, a population of %s, %d years of burn-in and %d years after seeding.</p>"),
+  bank_name, des$settings, des$seeds, num(des$N), des$burn_in_years, des$years_after))
+```
+
+<style>
+.banner { border-left: 4px solid #0e7490; background: rgba(14, 116, 144, .08); padding: .6rem .9rem; margin: 1rem 0 1.4rem; }
+.verdict { font-weight: 600; font-size: .85em; padding: .08rem .5rem; border-radius: .6rem; white-space: nowrap; }
+.verdict.pass { color: #166534; background: rgba(22, 163, 74, .16); }
+.verdict.fail { color: #991b1b; background: rgba(220, 38, 38, .16); }
+.verdict.pending { color: #92400e; background: rgba(217, 119, 6, .16); }
+.claim-meta { color: #5b6673; font-size: .85em; margin-top: -.4rem; }
+</style>
+
+hrp2march is a deterministic twin of hrp2malaRia, the individual-based model (IBM) of pfhrp2/3 deletion spread. This
+page checks how closely the twin reproduces the IBM. Each comparison is a claim with a criterion that decides it, the
+value measured against that criterion, and a status. The claims run from the state of the two models before any
+deletions are seeded, through the spread of deletions after seeding and the same with non-malarial fevers (NMF) on,
+to severe cases and deaths, the threshold switch to tests that do not rely on hrp2, and checks on the twin itself.
+
+## How the comparison is made {#method}
+
+The IBM bank is a set of runs of hrp2malaRia on a grid of annual EIR, the share of fevers tested (`ft`), three
+levels of selection against deletions and two levels of fitness. A run burns in with deletions neutral, seeds deleted
+strains at 6% of all strains, and continues. The three selection levels set the diagnostic test's blind spot:
+**strong** (`rdt.det` 0, no microscopy, full adherence), **central** (0.25, 0.3, 0.1) and **weak** (0.5, 0.5, 0.2).
+Each run is stored monthly from two years before seeding. Several seeds of each setting give the IBM's own spread.
+The central-selection settings at fitness 1 are run again with non-malarial fevers on (`include.nmf`), in the burn-in
+and after seeding; the twin runs them with `nmf = TRUE`. Nine settings (EIR 5, 20 and 100, strong selection, ft 0.4,
+fitness 1) run with the threshold switch: once the share of the last 365 days' clinical cases that carry only deleted
+strains passes 5%, microscopy use becomes 1 after a delay of 0, 2 or 5 years. The twin runs them with the same switch.
+The core and switch runs use hrp2malaRia 0.2.0 (commit f079afe) and the fever runs 0.2.2 (commit 1f2e49d), which differs
+from 0.2.0 only in seeking treatment for a non-malarial fever with probability `ft` in every infection state (0.2.0 treated
+fevers in D and A hosts whatever `ft`). The twin follows 0.2.2's fever rule.
+
+The twin starts each setting from its equilibrium with 6% of strains deleted, and runs the same number of years. It has
+a cap of `r tdes$K` strains per host (`K`), `r tdes$n_age` age groups and `r tdes$n_het` biting-heterogeneity classes.
+Its outputs are averaged over the 30 days before each storage time, as the IBM's are, and aggregated to the same yearly
+points as the IBM's.
+
+**The IBM replicate band** is the range in which a further IBM run falls 95% of the time. Its centre is the median
+across the seeds. Its half-width is k times a smooth standard deviation (SD). The SD across `r des$seeds` seeds is a poor
+estimate in any one cell, so the seed variance is smoothed over the claim's grid: a gamma regression of the variance on EIR and
+ft (and, after seeding, year, selection and fitness), fitted to each measure on its own, gives every point its smooth SD.
+k is a Student t quantile for the degrees of freedom of that fit, multiplied by a factor that allows for the median also
+coming from `r des$seeds` seeds, so the band is wider than 1.96 SD: k is about 2.3 to 2.4 here. Shares are cut at 0 and
+100%. A claim is decided by the number of its points at which the twin falls outside the band. A further IBM run falls outside
+at 5% of points on average, so on a small grid it is often outside at more than 5%: at 2 or more of 24 cells a third of the
+time. A claim therefore passes when the twin is outside at no more points than a further IBM run would be 95% of the time,
+the 95th percentile of a binomial count with a 5% chance per point: 3 of 24 cells, 12 of 144 settings, 163 of 2,880 points.
+On a large grid this tends to 5%. A point is one cell of the claim's grid.
+
+The **bias** line under each claim shows what the pass rule cannot: whether the twin departs from the IBM in one direction.
+It is the mean departure of the twin from the IBM median, with a 95% interval, pooled with weights of one over the variance of
+the IBM median, over independent units only: the cells before seeding, the settings at year 20 for the series (the years
+of one run are correlated) and the settings for the selection coefficient. It is in per cent of the IBM median before
+seeding, in percentage points of the share for the series, and in logit per year for the selection coefficient. The line
+also counts the units where the twin is below the IBM. A claim that pools several measures gives the bias of each.
+
+Before seeding, the bank's settings in an EIR x ft cell share their burn-in, so each cell is scored once, on one run
+per seed. In the figures the IBM is a dashed line through its median with its band drawn as a translucent bar or ribbon,
+and the twin is a solid line with a triangle. A hollow triangle is inside the band and a filled one is outside it.
+
+## Summary {#summary}
+
+```{r summary, results = "asis"}
+verdict <- function(s) sprintf("<span class=\"verdict %s\">%s</span>", s, ifelse(s == "pending", "pending", s))
+md_cell <- function(x) gsub("[\r\n]+", " ", gsub("|", "\\|", x, fixed = TRUE))
+tab <- table(factor(claims$status, c("pass", "fail", "pending")))
+cat(sprintf("**%d claims: %d pass, %d fail%s.**", nrow(claims), tab[["pass"]], tab[["fail"]],
+            if (tab[["pending"]] > 0) sprintf(", %d pending: not yet in the twin", tab[["pending"]]) else ""),
+    "", "| claim | criterion | measured | bias (95% interval) | status |", "| --- | --- | --- | --- | --- |",
+    sprintf("| [`%s`](#%s) | %s | %s | %s | %s |", claims$id, claims$id, md_cell(claims$criterion), md_cell(claims$measured),
+            md_cell(ifelse(is.na(claims$bias_cell), "", claims$bias_cell)), verdict(claims$status)), sep = "\n")
+```
+
+```{r functions}
+## ---- figure style: the IBM in coral, the twin in indigo; line type and point shape carry the same split ----
+COL <- c(IBM = "#E5533F", twin = "#4338CA"); LTY <- c(IBM = "22", twin = "solid"); SHP <- c(IBM = 21, twin = 24)
+INK <- "#111827"; INK2 <- "#52514E"; MUTED <- "#898781"; GRID <- "#E5E7EB"; AXIS <- "#C9CCD1"
+theme_cmp <- function(base_size = 11) {
+  theme_minimal(base_size = base_size, base_family = "sans") +
+    theme(text = element_text(colour = INK),
+          plot.title = element_text(face = "bold", size = rel(1.1), hjust = 0, margin = margin(b = 4)),
+          plot.caption = element_text(colour = MUTED, size = rel(0.78), hjust = 0, margin = margin(t = 8)),
+          plot.title.position = "plot", plot.caption.position = "plot",
+          panel.grid.major = element_line(colour = GRID, linewidth = 0.4), panel.grid.minor = element_blank(),
+          axis.line.x = element_line(colour = AXIS, linewidth = 0.4), axis.ticks = element_blank(),
+          axis.title = element_text(colour = INK2, size = rel(0.9)), axis.text = element_text(colour = INK2, size = rel(0.85)),
+          legend.position = "top", legend.justification = "left", legend.title = element_blank(),
+          legend.key.width = unit(1.6, "lines"), legend.margin = margin(0, 0, 0, 0),
+          strip.text = element_text(face = "bold", colour = INK, hjust = 0, size = rel(0.9)),
+          panel.spacing = unit(1.2, "lines"), plot.background = element_rect(fill = "white", colour = NA),
+          plot.margin = margin(6, 10, 6, 6))
+}
+scale_models <- list(      # twin: a hollow triangle is inside the band, a filled one ("twin out", not in the legend) outside it
+  scale_colour_manual(values = COL, breaks = names(COL)), scale_fill_manual(values = c(IBM = COL[["IBM"]], twin = "transparent", `twin out` = COL[["twin"]]),
+                                                                           breaks = names(COL)),
+  scale_linetype_manual(values = LTY, breaks = names(COL)), scale_shape_manual(values = SHP, breaks = names(COL)),
+  labs(colour = NULL, fill = NULL, linetype = NULL, shape = NULL))
+fold <- function(...) paste(strwrap(paste(...), width = 120), collapse = "\n")
+caption_text <- function(extra = "") fold(
+  sprintf("IBM: %d seeds of %s people; line or point = median, bar or ribbon = replicate band, the range for a further IBM run (95%%). twin: one deterministic run; a filled triangle is outside the band.",
+          des$seeds, num(des$N)), extra)
+lab_pct <- function(x) paste0(ifelse(x < 0, "−", ""), abs(x), "%")
+eir_axis <- function(d, narrow = FALSE) scale_x_log10(breaks = sort(unique(d$eir)), labels = function(b) format(b, trim = TRUE),
+                                                      guide = if (narrow) guide_axis(n.dodge = 2) else guide_axis(check.overlap = TRUE))
+few_breaks <- function(lim) {   # two or three nice y breaks inside the limits
+  for (n in 5:2) { b <- scales::extended_breaks(n)(lim); b <- b[b >= lim[1] & b <= lim[2]]; if (length(b) %in% 2:3) break }
+  b
+}
+dodge <- function(d) { d$x <- d$eir * ifelse(!is.na(d$fitness) & d$fitness < 1 & length(unique(d$fitness)) > 1, 1.18, 1); d }
+sel_lab <- function(d) { d$selection <- factor(d$selection, c("strong", "central", "weak")); d }
+ft_lab <- function(d) { d$ft <- factor(d$ft, sort(unique(d$ft)), paste("ft", sort(unique(d$ft)))); d }
+
+## the twin's departure from the IBM median and band, in per cent of the median, and whether it is inside the band
+dep <- function(d, rel = TRUE) {
+  k <- if (rel) 100 / abs(d$ibm_mid) else 1
+  d$dv <- k * (d$twin - d$ibm_mid); d$lo <- k * (d$ibm_lo - d$ibm_mid); d$hi <- k * (d$ibm_hi - d$ibm_mid)
+  d$mark <- factor(ifelse(!d$scored, "not scored", ifelse(d$inside, "twin inside the band", "twin outside it")),
+                   c("twin inside the band", "twin outside it", "not scored"))
+  d
+}
+dep_axis <- function(rel) scale_y_continuous(labels = if (rel) lab_pct else scales::label_number(style_negative = "minus"))
+dep_lab <- function(rel) if (rel) "twin vs the IBM median" else "twin minus the IBM median"
+scale_mark <- list(scale_fill_manual(values = c("twin inside the band" = "white", "twin outside it" = COL[["twin"]],
+                                                "not scored" = "grey85")), labs(fill = NULL))
+
+series_scales <- list(scale_colour_manual(values = COL, breaks = names(COL)), scale_linetype_manual(values = LTY, breaks = names(COL)),
+                      scale_fill_manual(values = c(IBM = COL[["IBM"]]), breaks = "IBM", labels = "IBM band"),
+                      labs(colour = NULL, linetype = NULL, fill = NULL))
+
+## value over EIR (top) and the twin's departure from the IBM median against the band (bottom)
+plot_eir <- function(d, ylab, title, rows = NULL, fmt = scales::label_number(), extra = "", scales = "fixed", rel = TRUE) {
+  d <- ft_lab(sel_lab(dodge(d)))
+  d$grp <- interaction(d$ft, d$selection, d$fitness); two <- length(unique(d$fitness)) > 1
+  d$tfill <- ifelse(d$scored & !d$inside, "twin out", "twin")
+  facet <- facet_grid(rows = rows, cols = vars(ft), scales = scales)
+  v <- ggplot(d, aes(x)) +
+    geom_linerange(aes(ymin = ibm_lo, ymax = ibm_hi, colour = "IBM"), linewidth = 2.4, alpha = 0.3) +
+    geom_line(aes(y = twin, colour = "twin", linetype = "twin", group = grp)) +
+    geom_point(aes(y = twin, colour = "twin", fill = tfill, shape = "twin"), size = 2.8) +
+    geom_line(aes(y = ibm_mid, colour = "IBM", linetype = "IBM", group = grp)) +
+    geom_point(aes(y = ibm_mid, colour = "IBM", fill = "IBM", shape = "IBM"), size = 1.6) +
+    facet + eir_axis(d) + scale_y_continuous(labels = fmt, expand = if (two) expansion(mult = c(0.36, 0.1)) else waiver()) + scale_models +
+    labs(x = NULL, y = ylab) + theme_cmp()
+  if (two)   # label each fitness line at its right-hand end: fitness 1 above its line, 0.9 below
+    v <- v + geom_text(data = d[d$eir == max(d$eir), ], aes(y = twin, label = paste("fitness", fitness), vjust = ifelse(fitness < 1, 1.8, -0.9)),
+                       hjust = 1, size = 2.6, colour = INK2)
+  dd <- dep(d[d$scored, ], rel)
+  dp <- ggplot(dd, aes(x)) + geom_hline(yintercept = 0, colour = AXIS) +
+    geom_linerange(aes(ymin = lo, ymax = hi), colour = COL[["IBM"]], linewidth = 2.4, alpha = 0.3) +
+    geom_point(aes(y = dv, fill = mark), shape = 24, colour = COL[["twin"]], size = 2.4) +
+    facet_grid(rows = rows, cols = vars(ft), scales = scales) + eir_axis(d) + dep_axis(rel) + scale_mark +
+    labs(x = "annual EIR (log scale)", y = dep_lab(rel)) + theme_cmp()
+  ((v / dp) + plot_layout(guides = "collect") + plot_annotation(title = title, caption = caption_text(extra), theme = theme_cmp())) &
+    theme(legend.position = "top")
+}
+
+## departure only, for many panels
+plot_dep <- function(d, title, rows, cols, extra = "", caption = TRUE, rel = TRUE, ylab = dep_lab(rel), narrow = FALSE) {
+  d <- dep(ft_lab(sel_lab(dodge(d))), rel)
+  ggplot(d, aes(x)) + geom_hline(yintercept = 0, colour = AXIS) +
+    geom_linerange(aes(ymin = lo, ymax = hi), colour = COL[["IBM"]], linewidth = 2.4, alpha = 0.3) +
+    geom_point(aes(y = dv, fill = mark), shape = 24, colour = COL[["twin"]], size = 2.2) +
+    facet_grid(rows = rows, cols = cols, scales = "free_y") + eir_axis(d, narrow) + dep_axis(rel) + scale_mark +
+    labs(x = "annual EIR (log scale)", y = ylab, title = title,
+         caption = if (caption) caption_text(extra)) + theme_cmp()
+}
+
+## yearly series: IBM median and band against the twin, for one slice of the grid
+plot_series <- function(d, ylab, title, fmt = scales::label_number()) {
+  d <- sel_lab(d); d$eirf <- factor(d$eir, sort(unique(d$eir)), paste("EIR", sort(unique(d$eir))))
+  out <- d[!d$inside, ]
+  ggplot(d, aes(year)) +
+    geom_ribbon(aes(ymin = ibm_lo, ymax = ibm_hi, fill = "IBM"), alpha = 0.16) +
+    geom_line(aes(y = ibm_mid, colour = "IBM", linetype = "IBM")) +
+    geom_line(aes(y = twin, colour = "twin", linetype = "twin")) +
+    geom_point(data = out, aes(y = twin), colour = COL[["twin"]], fill = COL[["twin"]], shape = 24, size = 1.6) +
+    facet_grid(eirf ~ selection, scales = "free_y") + scale_y_continuous(labels = fmt, breaks = few_breaks) +
+    scale_x_continuous(breaks = seq(0, 20, 5)) + series_scales +
+    labs(x = "years after seeding", y = ylab, title = title) + theme_cmp() + theme(strip.text.y = element_text(angle = 0))
+}
+
+pc <- function(id) pts[pts$claim == id, ]
+ref_slice <- function(d) {   # the reference slice of the grid: the middle ft, fitness 1
+  fts <- sort(unique(d$ft)); ft0 <- fts[ceiling(length(fts) / 2)]
+  d[d$ft == ft0 & d$fitness == 1, ]
+}
+rows_sel <- vars(selection)
+spread_fig <- function(d, ylab, title) {
+  last <- max(d$year)
+  end <- d[d$year == last, ]; pp <- function(d) { v <- c("ibm_mid", "ibm_lo", "ibm_hi", "twin"); d[v] <- 100 * d[v]; d }
+  top <- plot_series(ref_slice(d), ylab, paste0(title, ": middle ft, fitness 1"), fmt = scales::label_percent())
+  mid <- plot_dep(end[end$fitness == 1, ], paste("Year", last, "against the IBM band, fitness 1, every setting"), rows = rows_sel,
+                  cols = vars(ft), caption = FALSE)
+  bot <- plot_dep(pp(end[end$fitness < 1, ]), paste("Year", last, "against the IBM band, fitness 0.9, every setting"), rows = rows_sel,
+                  cols = vars(ft), rel = FALSE, ylab = "twin minus the IBM median, percentage points",
+                  extra = paste("Upper panel: a filled triangle marks a year outside the band. Middle panel (fitness 1): bars and triangles are the band and the twin",
+                                "as a difference from the IBM median, in per cent of that median. Lower panel (fitness 0.9): the same difference in percentage points",
+                                "of the share, because these medians are near zero. Bands are cut at 0 and 100%.")) + guides(fill = "none")
+  (top / mid / bot + plot_layout(heights = c(2.2, 1, 1), guides = "collect")) & theme(legend.position = "top")
+}
+
+## severe cases or deaths: before seeding over EIR, one row per measure (top); after seeding, the all-age series at the middle
+## ft and fitness 1 (middle) and year 20 at every setting against the band (bottom)
+burden_fig <- function(id, ylab, title) {
+  d <- pc(id); d$lab <- factor(ifelse(grepl("_05$", d$measure), "under 5", "all ages"), c("all ages", "under 5"))
+  top <- plot_eir(d[is.na(d$year), ], ylab, paste(title, "before seeding"), rows = vars(lab), scales = "free_y")
+  s <- d[!is.na(d$year) & d$lab == "all ages", ]
+  mid <- plot_series(ref_slice(s), paste(ylab, "(all ages)"), paste(title, "after seeding, all ages: middle ft, fitness 1"))
+  bot <- plot_dep(s[s$year == max(s$year), ], paste("Year", max(s$year), "against the IBM band, all ages, every setting"), rows = rows_sel,
+                  cols = vars(ft), extra = paste("Middle panel: a filled triangle marks a year outside the band. Lower panel: bars and triangles are the band",
+                                                 "and the twin as a difference from the IBM median, in per cent of that median; at each EIR the right-hand point is",
+                                                 "fitness 0.9. The claim also scores the under-5 series."))
+  wrap_elements(full = top) / ((mid / bot) + plot_layout(heights = c(2.2, 1), guides = "collect") & theme(legend.position = "top")) +
+    plot_layout(heights = c(1, 1.5))
+}
+
+## the threshold switch: trigger year by EIR, and the series at the switch settings with each model's switch time
+sw_set <- read.csv(file.path(vdir, "bank_settings.csv")); sw_set <- sw_set[!is.na(sw_set$switch_threshold), ]
+sw_lab <- function(d) {
+  d$eirf <- factor(paste("EIR", d$eir), paste("EIR", sort(unique(sw_set$eir))))
+  d$delay <- factor(paste("delay", sw_set$switch_delay[match(d$id, sw_set$id)], "years"), paste("delay", sort(unique(sw_set$switch_delay)), "years"))
+  d
+}
+switch_times <- function() {   # the switch year of the IBM (median over seeds) and of the twin, by setting
+  b <- bank[bank$id %in% sw_set$id, c("id", "seed", "switch_time")]; b <- b[!duplicated(b[c("id", "seed")]), ]
+  t <- twin[twin$id %in% sw_set$id, c("id", "switch_time")]; t <- t[!duplicated(t$id), ]
+  sw_lab(data.frame(id = t$id, eir = sw_set$eir[match(t$id, sw_set$id)], twin = t$switch_time,
+                    ibm = tapply(b$switch_time, b$id, median)[as.character(t$id)]))
+}
+switch_series <- function(d, ylab, title) {
+  d <- sw_lab(d); st <- switch_times()
+  ggplot(d, aes(year)) + geom_ribbon(aes(ymin = ibm_lo, ymax = ibm_hi, fill = "IBM"), alpha = 0.16) +
+    geom_vline(data = st[!is.na(st$ibm), ], aes(xintercept = ibm), colour = COL[["IBM"]], linetype = "22", linewidth = 0.35) +
+    geom_vline(data = st[!is.na(st$twin), ], aes(xintercept = twin), colour = COL[["twin"]], linewidth = 0.35) +
+    geom_line(aes(y = ibm_mid, colour = "IBM", linetype = "IBM")) + geom_line(aes(y = twin, colour = "twin", linetype = "twin")) +
+    geom_point(data = d[!d$inside, ], aes(y = twin), colour = COL[["twin"]], fill = COL[["twin"]], shape = 24, size = 1.6) +
+    facet_grid(eirf ~ delay, scales = "free_y") + scale_y_continuous(labels = scales::label_percent(), breaks = few_breaks) +
+    scale_x_continuous(breaks = seq(0, 20, 5)) + series_scales +
+    labs(x = "years after seeding", y = ylab, title = title) + theme_cmp() + theme(strip.text.y = element_text(angle = 0))
+}
+
+## fever runs: the twin and the IBM with fevers on, and the IBM median of the same setting with fevers off for reference
+FEV <- c("IBM, fevers on", "twin, fevers on", "IBM, fevers off")
+fever_scales <- list(scale_colour_manual(values = setNames(c(COL[["IBM"]], COL[["twin"]], MUTED), FEV), breaks = FEV),
+                     scale_linetype_manual(values = setNames(c("22", "solid", "42"), FEV), breaks = FEV), labs(colour = NULL, linetype = NULL))
+fever_lines <- list(geom_line(aes(y = ref, colour = "IBM, fevers off", linetype = "IBM, fevers off")),
+                    geom_line(aes(y = ibm_mid, colour = "IBM, fevers on", linetype = "IBM, fevers on")),
+                    geom_line(aes(y = twin, colour = "twin, fevers on", linetype = "twin, fevers on")))
+fever_caption <- function(extra = "") fold(
+  sprintf("IBM, fevers on: %d seeds of %s people; line = median, bar or ribbon = replicate band, the range for a further IBM run (95%%). twin, fevers on: one deterministic run.",
+          des$seeds, num(des$N)), "IBM, fevers off: median of the same setting without fevers, for reference.", extra)
+fever_eir <- function(d, title, fmt = scales::label_number()) {   # value over EIR, one row per measure
+  d <- ft_lab(d)
+  d$mark <- factor(ifelse(!d$scored, "not scored", ifelse(d$inside, "twin inside the band", "twin outside it")),
+                   c("twin inside the band", "twin outside it", "not scored"))
+  ggplot(d, aes(eir)) + geom_linerange(aes(ymin = ibm_lo, ymax = ibm_hi), colour = COL[["IBM"]], linewidth = 2.4, alpha = 0.3) +
+    fever_lines + geom_point(aes(y = ibm_mid), colour = COL[["IBM"]], size = 1.4) +
+    geom_point(aes(y = twin, fill = mark), shape = 24, colour = COL[["twin"]], size = 2.2) +
+    facet_grid(rows = vars(lab), cols = vars(ft), scales = "free_y") + eir_axis(d) + scale_y_continuous(labels = fmt, breaks = few_breaks) +
+    fever_scales + scale_mark + labs(x = "annual EIR (log scale)", y = NULL, title = title) + theme_cmp() +
+    theme(strip.text.y = element_text(angle = 0))
+}
+fever_change <- function(d, title) {   # the same, in per cent of the IBM with fevers off
+  v <- c("ibm_mid", "ibm_lo", "ibm_hi", "twin"); d[v] <- 100 * (d[v] / d$ref - 1); d$ref <- 0
+  fever_eir(d, title, fmt = lab_pct)
+}
+fever_series <- function(d, title) {
+  d <- ft_lab(d); d$eirf <- factor(d$eir, sort(unique(d$eir)), paste("EIR", sort(unique(d$eir))))
+  ggplot(d, aes(year)) + geom_ribbon(aes(ymin = ibm_lo, ymax = ibm_hi), fill = COL[["IBM"]], alpha = 0.16) + fever_lines +
+    geom_point(data = d[!d$inside, ], aes(y = twin), colour = COL[["twin"]], fill = COL[["twin"]], shape = 24, size = 1.6) +
+    facet_grid(eirf ~ ft, scales = "free_y") + scale_y_continuous(labels = scales::label_percent(), breaks = few_breaks) +
+    scale_x_continuous(breaks = seq(0, 20, 5)) + fever_scales +
+    labs(x = "years after seeding", y = "deleted share of strains", title = title) + theme_cmp() + theme(strip.text.y = element_text(angle = 0))
+}
+fever_stack <- function(top, bot, heights, extra = "")
+  (top / bot + plot_layout(heights = heights, guides = "collect") + plot_annotation(caption = fever_caption(extra), theme = theme_cmp())) &
+    theme(legend.position = "top")
+
+figs <- list(
+  `baseline-pfpr-210` = function() plot_eir(pc("baseline-pfpr-210"), "microscopy prevalence, ages 2-10", "Microscopy prevalence in 2-10 year olds before seeding", fmt = scales::label_percent()),
+  `baseline-pcr-210` = function() plot_eir(pc("baseline-pcr-210"), "PCR prevalence, ages 2-10", "PCR prevalence in 2-10 year olds before seeding", fmt = scales::label_percent()),
+  `baseline-prevalence` = function() plot_eir(pc("baseline-prevalence"), "prevalence of infection, all ages", "All-age prevalence of infection before seeding", fmt = scales::label_percent()),
+  `baseline-clinical-all` = function() plot_eir(pc("baseline-clinical-all"), "clinical cases per person per year", "All-age clinical incidence before seeding"),
+  `baseline-clinical-u5` = function() plot_eir(pc("baseline-clinical-u5"), "clinical cases per child per year", "Under-5 clinical incidence before seeding"),
+  `baseline-eir-adult` = function() plot_eir(pc("baseline-eir-adult"), "bites per adult per year", "Adult EIR realised before seeding"),
+  `baseline-pcr-allage` = function() plot_eir(pc("baseline-pcr-allage"), "PCR prevalence, all ages", "All-age PCR prevalence before seeding", fmt = scales::label_percent()),
+  `baseline-states` = function() {
+    d <- pc("baseline-states"); d$state <- factor(d$state, c("S", "D", "A", "U", "T", "P"))
+    plot_dep(d, "Twin against the IBM band: share of the population in each state before seeding", rows = vars(ft), cols = vars(state),
+             narrow = TRUE,
+             extra = "Rows are ft and columns are infection states. Triangles and bars are the twin and the IBM replicate band as a difference from the IBM median, in per cent of that median; a grey triangle is a state below 1% of the population, not scored.")
+  },
+  `spread-deleted-share` = function() {
+    d <- pc("spread-deleted-share")
+    spread_fig(d, "deleted share of strains", "Deleted share of strains over the 20 years after seeding")
+  },
+  `spread-deletion-only-cases` = function() {
+    d <- pc("spread-deletion-only-cases")
+    spread_fig(d, "share of clinical cases", "Clinical cases with only deleted strains over the 20 years after seeding")
+  },
+  `selection-coefficient` = function() plot_eir(pc("selection-coefficient"), "slope of logit(deleted share), per year",
+                                                  "Selection coefficient", rows = rows_sel, scales = "free_y", rel = FALSE,
+                                                  extra = "Upper panel: one line for fitness 1 and one for fitness 0.9 in each cell, labelled at the right-hand end. Lower panel: the twin's slope minus the IBM median, in logit per year; right-hand point at an EIR is fitness 0.9."),
+  `severe-cases` = function() burden_fig("severe-cases", "severe cases per person per year", "Severe cases"),
+  `deaths` = function() burden_fig("deaths", "deaths per person per year", "Deaths"),
+  `nmf-baseline` = function() {
+    m <- c(pfpr_210 = "microscopy\nprevalence,\nages 2-10 (%)", prev_all = "prevalence,\nall ages (%)", inc = "clinical cases\nper person\nper year",
+           eir_adult = "bites per adult\nper year", s_T = "in treatment\n(%)")
+    d <- pc("nmf-baseline"); d <- d[d$measure %in% names(m), ]
+    pct <- d$measure %in% c("pfpr_210", "prev_all", "s_T"); v <- c("ibm_mid", "ibm_lo", "ibm_hi", "ref", "twin")
+    d[pct, v] <- 100 * d[pct, v]
+    d$lab <- factor(m[d$measure], m)
+    fever_stack(fever_eir(d, "Before seeding, with fevers on: the twin against the IBM"),
+                fever_change(d, "The same, as a change from the IBM with fevers off: the fever effect"), c(1, 1),
+                paste("Central selection, fitness 1. Lower panel: every line is a difference from the IBM median with fevers off, in per cent of that median.",
+                      "A hollow triangle is inside the band and a filled one outside it. The claim also scores PCR prevalence in 2-10 year olds,",
+                      "under-5 clinical incidence and the other state shares."))
+  },
+  `nmf-spread` = function() {
+    d <- pc("nmf-spread"); s <- d[d$measure == "slope", ]; s$lab <- "slope of\nlogit(deleted\nshare), per year"
+    fever_stack(fever_series(d[d$measure == "freq", ], "Deleted share of strains after seeding, with fevers on"),
+                fever_eir(s, "Selection coefficient with fevers on"), c(5, 1),
+                "Central selection, fitness 1. A filled triangle marks a year or a selection coefficient outside the IBM band.")
+  },
+  `switch-timing` = function() {
+    d <- sw_lab(pc("switch-timing")); d <- d[!duplicated(d$eir), ]
+    s <- bank[bank$id %in% d$id, c("id", "eir", "seed", "switch_trigger")]; s <- sw_lab(s[!duplicated(s[c("eir", "seed")]), ])
+    d$tfill <- ifelse(d$inside, "twin", "twin out"); none <- d[is.na(d$ibm_mid), ]
+    ggplot(d, aes(eirf)) +
+      geom_linerange(aes(ymin = ibm_lo, ymax = ibm_hi, colour = "IBM"), linewidth = 2.4, alpha = 0.3) +
+      geom_point(data = s, aes(y = switch_trigger), colour = COL[["IBM"]], size = 1.1, alpha = 0.7, position = position_nudge(x = -0.15)) +
+      geom_point(aes(y = ibm_mid, colour = "IBM", fill = "IBM", shape = "IBM"), size = 1.8) +
+      geom_point(aes(y = twin, colour = "twin", fill = tfill, shape = "twin"), size = 2.8, position = position_nudge(x = 0.15)) +
+      geom_text(data = none, aes(y = 10, label = "no trigger within 20 years,\nin any IBM seed or the twin"), size = 3, colour = INK2) +
+      scale_models + scale_y_continuous(limits = c(0, 20), breaks = seq(0, 20, 5)) +
+      labs(x = NULL, y = "trigger, years after seeding", title = "Year the switch is triggered",
+           caption = caption_text("Small points (left): each IBM seed's trigger year, the same at every delay; the band and median are fitted on these. Strong selection, ft 0.4, fitness 1, threshold 5%.")) +
+      theme_cmp()
+  },
+  `switch-spread` = function() {
+    d <- pc("switch-spread")
+    top <- switch_series(d[d$measure == "freq", ], "deleted share of strains", "Deleted share of strains at the switch settings")
+    bot <- switch_series(d[d$measure == "clin_mono", ], "share of clinical cases", "Clinical cases with only deleted strains")
+    (top / bot + plot_layout(guides = "collect") +
+       plot_annotation(caption = caption_text(paste("Vertical lines: the year the switch comes into force in the twin (solid) and the IBM median over seeds (dashed); EIR 100",
+                                                     "never switches. Strong selection, ft 0.4, fitness 1, threshold 5%.")),
+                       theme = theme_cmp())) & theme(legend.position = "top")
+  },
+  `strain-cap` = function() {
+    d <- pc("strain-cap"); d$rel <- 100 * (d$twin - d$ref) / d$ref; d$eirf <- factor(d$eir, sort(unique(d$eir)), paste("EIR", sort(unique(d$eir))))
+    if (is.null(d$measure) || all(is.na(d$measure))) d$measure <- "fevers off"
+    on <- d[d$measure %in% "fevers on", ]; d <- d[!d$measure %in% "fevers on", ]
+    ggplot(d, aes(factor(K), rel)) + geom_hline(yintercept = 0, colour = AXIS) +
+      geom_hline(yintercept = c(-1, 1), colour = "#D94801", linetype = "11") +
+      geom_point(data = on, shape = 21, colour = "#D94801", fill = "white", size = 2.6, stroke = 0.9) +
+      geom_point(aes(fill = scored), shape = 24, colour = COL[["twin"]], size = 2.6) +
+      scale_fill_manual(values = c(`TRUE` = COL[["twin"]], `FALSE` = "white"), guide = "none") +
+      facet_wrap(~eirf, nrow = 1) + scale_y_continuous(labels = lab_pct) +
+      labs(x = "strain cap K", y = "selection coefficient vs K = 30",
+           title = "Selection coefficient against the strain cap",
+           caption = fold("Strong selection, ft 0.4, fitness 1, 20 years from 6% deleted. Triangles: fevers off (the claim); the filled triangle is the cap used for the comparison; the dotted lines are the 1% tolerance. Orange circles: fevers on, reported and not scored.")) +
+      theme_cmp()
+  })
+dim_of <- function(id) switch(id, `baseline-states` = c(10, 6.5), `nmf-baseline` = c(9, 15), `nmf-spread` = c(9, 15), `spread-deleted-share` = , `spread-deletion-only-cases` = , `severe-cases` = , deaths = c(9, 17), `switch-timing` = c(7, 4.2), `switch-spread` = c(9, 11),
+                              `selection-coefficient` = c(9, 9.4), `strain-cap` = c(9, 3.4), c(9, 6.2))
+
+## one claim's head and note, as markdown
+claim_head <- function(id) {
+  cl <- claims[claims$id == id, ]
+  cat(sprintf("%s %s", verdict(cl$status), cl$claim), "",
+      sprintf("**Criterion:** %s  \n**Measured:** %s%s", cl$criterion, cl$measured,
+              if (is.na(cl$bias_text)) "" else sprintf("  \n**Bias:** %s", cl$bias_text)), "",
+      sprintf("<p class=\"claim-meta\">%s</p>", cl$evidence), sep = "\n")
+}
+claim_note <- function(id) {
+  cl <- claims[claims$id == id, ]
+  if (is.null(figs[[id]])) cat(if (cl$status == "pending") "*Pending: not yet in the twin.*" else "*No figure: the numbers above decide this claim.*", "\n")
+  if (nzchar(cl$note)) cat("", cl$note, "", sep = "\n")
+}
+```
+
+```{r check, include = FALSE}
+# the figures and the table agree: the share outside in points.csv is the share in results.csv
+for (id in res$id[!is.na(res$n_points) & res$id %in% pts$claim & !res$id %in% "strain-cap"]) {
+  d <- pc(id); d <- d[d$scored, ]
+  stopifnot(nrow(d) == res$n_points[res$id == id], sum(!d$inside) == res$n_outside[res$id == id])
+}
+```
+
+```{r sections, results = "asis"}
+template <- c(
+  "## {{id}} {#{{id}}}", "",
+  "```{r head-{{id}}, results = 'asis'}", "claim_head('{{id}}')", "```", "",
+  "```{r fig-{{id}}, fig.width = dim_of('{{id}}')[1], fig.height = dim_of('{{id}}')[2]}",
+  "if (!is.null(figs[['{{id}}']])) print(figs[['{{id}}']]())", "```", "",
+  "```{r note-{{id}}, results = 'asis'}", "claim_note('{{id}}')", "```", "")
+src <- unlist(lapply(claims$id, function(id) knitr::knit_expand(text = template, id = id, delim = c("{{", "}}"))))
+cat(knitr::knit_child(text = src, quiet = TRUE), sep = "\n")
+```

@@ -1,0 +1,28 @@
+Package: hrp2march
+Title: Deterministic Twin of the hrp2malaRia Malaria Model
+Version: 0.2.2
+Authors@R: person("OJ", "Watson", , "o.watson15@imperial.ac.uk", role = c("aut", "cre"))
+Description: A deterministic, mean-field version of 'hrp2malaRia', the
+    individual-based model of the spread of pfhrp2/3 deleted malaria
+    parasites under selection by histidine-rich protein 2 based rapid
+    diagnostic tests. The model is written in 'odin2' as a daily
+    discrete-time update, compiled with 'dust2', and runs a 20 year
+    scenario in well under a minute. It simulates clinical, severe and fatal malaria
+    together with the deleted share of parasites, and supports time-varying
+    diagnostics, a threshold switch of diagnostic test, non-malarial
+    fevers, and seasonality. It is validated against a bank of
+    'hrp2malaRia' runs.
+License: MIT + file LICENSE
+URL: https://github.com/OJWatson/hrp2march, https://ojwatson.github.io/hrp2march/
+BugReports: https://github.com/OJWatson/hrp2march/issues
+Depends: R (>= 4.1.0)
+Imports: dust2, malariaEquilibrium, stats
+LinkingTo: cpp11, dust2, monty
+Suggests: ggplot2, knitr, patchwork, rmarkdown, scales, testthat (>= 3.0.0), yaml, odin2, pkgdown
+Remotes: mrc-ide/malariaEquilibrium
+Additional_repositories: https://mrc-ide.r-universe.dev
+Config/testthat/edition: 3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.0

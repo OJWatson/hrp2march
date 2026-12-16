@@ -1,0 +1,22 @@
+url: https://ojwatson.github.io/hrp2march/
+
+template:
+  bootstrap: 5
+
+reference:
+  - title: Run the model
+    contents:
+      - hrp2march_parameters
+      - hrp2march_run
+      - seasonality_profile
+  - title: The compiled model
+    contents:
+      - hrp2march_generator
+      - p1_closure
+
+articles:
+  - title: Articles
+    navbar: Articles
+    contents:
+      - articles/model
+      - articles/validation

@@ -1,0 +1,13 @@
+^validation$
+^vignettes/articles$
+^_pkgdown\.yml$
+^docs$
+^HANDOVER\.md$
+^\.github$
+^\.git$
+^\.Rproj\.user$
+^.*\.Rproj$
+^\.Rhistory$
+^.*\.Rcheck$
+^.*\.tar\.gz$
+^src/.*\.(o|so|dll)$
