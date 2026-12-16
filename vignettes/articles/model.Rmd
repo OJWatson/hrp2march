@@ -559,9 +559,8 @@ ggplot(sdist, aes(n, share, fill = grp)) + geom_col(width = 0.85) +
   binomial; exact for `n` up to 2), and reads it from a precomputed table, interpolated in both directions
   (`p1_closure()` is the same lookup in R). The update of the deleted counts needs nothing else.
 - Inside the pooled level the count is taken to be shifted-geometric (each count above `K` less likely than the one
-  below by a constant factor, set by the level's mean count), or negative binomial of shape `tail_r` (a geometric is
-  shape 1; larger shapes are closer to Poisson). Every pooled host loses a strain with a probability common to both
-  groups, so the pooled level's total flows do not depend on the group.
+  below by a constant factor, set by the level's mean count). Every pooled host loses a strain with a probability
+  common to both groups, so the pooled level's total flows do not depend on the group.
 - The pooled level's share of the deleted reservoir. Each host splits its infectiousness equally among its strains, so
   what counts is each pooled host's deleted share `nD / n`, and under selection that share falls with the strain count.
   The twin takes a host's deleted share as a straight line in `1 / n` through two points: the exact level `K - 1`, and
@@ -695,8 +694,8 @@ they do in the IBM at seeding.
 - All-age and under-5 prevalence are counted after the day's infections and before recoveries (`S.Prev.All`). The state
   shares, PfPR 2-10 (microscopy: D + T + q A) and PCR 2-10 (D + T + A + q^0.186 U) use the state at the end of the day.
 - All-age PCR prevalence (`pcr_all`) is D + T + A + q^0.186 U at the end of the day, as `S.PCR.All`.
-- Ages are in whole days: under-5 cases, severe cases and deaths count ages below 5 years, as their denominator does, and 2-10 year olds and adults are strictly above 2 and 18
-  years.
+- Ages are in whole days: under-5 cases, severe cases and deaths count ages below 5 years, as their denominator does,
+  and 2-10 year olds and adults are strictly above 2 and 18 years.
 - `eir_adult` is the IBM's `S.dEIR` x 365: bitten over-18s per day, at most one bite a day. `eir_expected` is the expected
   number of bites without that cap.
 

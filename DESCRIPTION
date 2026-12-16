@@ -16,7 +16,7 @@ License: MIT + file LICENSE
 URL: https://github.com/OJWatson/hrp2march, https://ojwatson.github.io/hrp2march/
 BugReports: https://github.com/OJWatson/hrp2march/issues
 Depends: R (>= 4.1.0)
-Imports: dust2, malariaEquilibrium, stats
+Imports: dust2, malariaEquilibrium
 LinkingTo: cpp11, dust2, monty
 Suggests: ggplot2, knitr, patchwork, rmarkdown, scales, testthat (>= 3.0.0), yaml, odin2, pkgdown
 Remotes: mrc-ide/dust2, mrc-ide/monty, mrc-ide/odin2, mrc-ide/malariaEquilibrium

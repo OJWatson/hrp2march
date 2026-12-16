@@ -8,5 +8,4 @@
 "_PACKAGE"
 
 #' @useDynLib hrp2march, .registration = TRUE
-#' @importFrom stats dnbinom
 NULL

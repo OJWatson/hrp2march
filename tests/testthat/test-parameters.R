@@ -42,8 +42,7 @@ test_that("the parameters follow hrp2malaRia 0.2.3", {
 
 test_that("bad input is rejected", {
   expect_error(hrp2march_parameters(K = 2))
-  expect_error(hrp2march_parameters(tail_r = c(1, 2)))              # one value or one for each of 4 states
-  expect_error(hrp2march_parameters(tail_r = -1))
+  expect_error(hrp2march_parameters(n_age = 11), "at least 12")     # one group for each of the 12 fixed age bands
   expect_error(hrp2march_parameters(tt = c(1, 10)))                 # knots start at 0
   expect_error(hrp2march_parameters(tt = c(0, 10, 5), ft = c(0.4, 0.5, 0.6)))   # and increase
   expect_error(hrp2march_parameters(tt = c(0, 10), ft = c(0.4, 0.5, 0.6)))      # one value per knot

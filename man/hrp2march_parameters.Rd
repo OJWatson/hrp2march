@@ -30,7 +30,6 @@ hrp2march_parameters(
   ica_var = TRUE,
   imm_state = TRUE,
   n_q = 9,
-  tail_r = 1,
   ...
 )
 }
@@ -43,7 +42,8 @@ emergence varies around it, as in \code{hrp2malaRia}, so the realised annual EIR
 linearly in K.}
 
 \item{n_age}{number of age groups after the first \code{d_E} days of life (12 by default), which have a group each, so the
-grid has \code{n_age + d_E} groups. The default is accurate; \code{n_age = 12} is a coarse grid for quick checks.}
+grid has \code{n_age + d_E} groups. At least 12, one for each of the 12 fixed age bands. The default is accurate;
+\code{n_age = 12} is a coarse grid for quick checks.}
 
 \item{n_het}{number of biting-heterogeneity classes (Gauss-Hermite nodes of the log-normal).}
 
@@ -89,10 +89,6 @@ state of the infection and detection and infectiousness of A and U hosts at thei
 \code{FALSE}: cell means.}
 
 \item{n_q}{normal quadrature nodes for the variance closure.}
-
-\item{tail_r}{shape of the strain-count tail (counts of K or more), a single value or one for each of the states D,
-A, U and T: the size r of a negative binomial for the count above K, so the share of the tail at exactly K is
-(1 + x / r)^-r for a tail mean of K + x. 1 (the default) is the shifted geometric; larger r is closer to Poisson.}
 
 \item{...}{\code{hrp2malaRia} constants to change from their defaults, by name (for example \code{d_T = 6}, \code{d.T = 6} or
 \code{uV = 14}); see \code{\link[=ibm_defaults]{ibm_defaults()}} for every constant, its meaning and its default.}

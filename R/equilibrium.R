@@ -144,8 +144,8 @@ solve_strains <- function(Inq, iS, h, phi, re1, ft, q, K, ln, mu_s, nbar, tol, p
   rK <- (0:3) * (nl + 1) + nl - 1; rT <- rK + 1; rN <- rT + 1
   f_prev <- NULL
   for (it in 1:40) {
-    g <- -expm1(-nbar * mu_s) / nbar   # 4 x nh; pk: share of the tail at n = K, by the tail's shape
-    pk <- if (q$tail_nb == 0) 1 / (nbar - K + 1) else exp(-q$tail_r * log1p((nbar - K) / q$tail_r))
+    g <- -expm1(-nbar * mu_s) / nbar   # 4 x nh; pk: share of the tail at n = K
+    pk <- 1 / (nbar - K + 1)
     gp <- g * pk * K; gn <- g * (K - 1) * pk * K
     M <- sd$Z   # the day's map, with the tail-loss terms at these tail means
     for (l in 1:4) {
@@ -627,17 +627,10 @@ equilibrium_start <- function(pars, prop, p_del) {
 
     # pooled hosts and strains
     tm <- tot[, , nl]; ts <- Q[, , l * (nl + 1)]
-    if (pars$tail_nb == 0) {
-      # geometric pooled counts: the a hosts (p^n of those at n) and their strains, summed in closed form
-      pk <- 1 / (pmax(ts / pmax(tm, 1e-300), K) - K + 1); r <- (1 - pk) * p
-      aT <- tm * pk * p^K / (1 - r)
-      An0[, , l] <- tm * pk * p^K * (K / (1 - r) + r / (1 - r)^2)
-    } else {   # negative binomial tail of size rs: sums of p^n and n p^n over its counts
-      rs <- pars$tail_r[l]; x <- pmax(ts / pmax(tm, 1e-300), K) - K
-      pk <- exp(-rs * log1p(x / rs)); t <- x / (x + rs) * p
-      aT <- tm * pk * p^K * (1 - t)^-rs
-      An0[, , l] <- tm * pk * p^K * (K * (1 - t)^-rs + rs * t * (1 - t)^(-rs - 1))
-    }
+    # geometric pooled counts: the a hosts (p^n of those at n) and their strains, summed in closed form
+    pk <- 1 / (pmax(ts / pmax(tm, 1e-300), K) - K + 1); r <- (1 - pk) * p
+    aT <- tm * pk * p^K / (1 - r)
+    An0[, , l] <- tm * pk * p^K * (K / (1 - r) + r / (1 - r)^2)
 
     # b: the rest; b's deleted strains: p of all the pooled strains, less a's
     a0[, , nl, l] <- aT; b0[, , nl, l] <- tm - aT

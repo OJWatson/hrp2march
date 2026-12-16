@@ -67,9 +67,7 @@ n_inv <- parameter(type = "integer", constant = TRUE)   # E[1/n] table for the t
 
 # step of the E[1/n] table's axis, u = log(mean count - K + 1)
 du_inv <- parameter()
-inv_tab <- parameter(); dim(inv_tab) <- c(n_inv, 4)   # by state (the same column for a geometric tail)
-tail_nb <- parameter(type = "integer", constant = TRUE)   # tail count shape: 0 shifted geometric, 1 negative binomial
-tail_r <- parameter(); dim(tail_r) <- 4                    # ... of size tail_r by state (1: the geometric)
+inv_tab <- parameter(); dim(inv_tab) <- n_inv
 
 # the p1 table's lookup constants at n = K, for the pooled hosts at K
 lzK <- parameter(); fvK <- parameter(); ivK <- parameter(type = "integer")
@@ -641,8 +639,7 @@ fa[, , , ] <- mb[i, j, k, l] * p1[i, j, k, l] * inv_n[k]              # lost the
 fdd[, , , ] <- mb[i, j, k, l] * fdn[k] * (dl[i, j, k, l] - p1[i, j, k, l])   # deleted count kept in b
 dim(dl, zl, izl, p1, ma, mb, fa, fdd) <- c(n_age, n_het, n_lev, 4)
 
-# Tails. The tail's count is shifted-geometric from its mean (with tail_nb, negative binomial of size
-# tail_r: P(n = K | n >= K) = (1 + x / r)^-r, x = mean - K) and every tail host loses a strain
+# Tails. The tail's count is shifted-geometric from its mean and every tail host loses a strain
 # with probability g n, g common to both classes, so the tail's total flows do not depend on class.
 # Hosts at n = K carry the tail's deleted share y down to level K - 1, so under neutrality every
 # level and the tail keep the same share. Of the hosts at K, the a hosts follow the a tail's own
@@ -657,16 +654,14 @@ mY[, , ] <- aT[i, j, k] + bT[i, j, k]
 # mean strains per pooled host (at least K), and g, set at that mean
 nbY[, , ] <- max((YA[i, j, k] + YB[i, j, k]) / (mY[i, j, k] + tiny), K)
 gT[, , ] <- -expm1(-nbY[i, j, k] * mu_s) / nbY[i, j, k]
-mKt[, , ] <- if (tail_nb == 0) mY[i, j, k] / (nbY[i, j, k] - K + 1) else
-  mY[i, j, k] * exp(-tail_r[k] * log1p((nbY[i, j, k] - K) / tail_r[k]))          # hosts at n = K
+mKt[, , ] <- mY[i, j, k] / (nbY[i, j, k] - K + 1)                                # hosts at n = K
 yY[, , ] <- min(max((YA[i, j, k] + Yd[i, j, n_lev, k]) / (YA[i, j, k] + YB[i, j, k] + tiny), 0), 1)   # tail deleted share
 
-# the a hosts' own mean count, and the a hosts at K by their own shape
+# the a hosts' own mean count, and the a hosts at K by their own geometric
 nbA[, , ] <- max(YA[i, j, k] / (aT[i, j, k] + tiny), K)
-aKg[, , ] <- if (tail_nb == 0) aT[i, j, k] / (nbA[i, j, k] - K + 1) else
-  aT[i, j, k] * exp(-tail_r[k] * log1p((nbA[i, j, k] - K) / tail_r[k]))          # the a tail's own shape
+aKg[, , ] <- aT[i, j, k] / (nbA[i, j, k] - K + 1)
 
-# a hosts at K: by their own shape, kept within what the deleted strains at K allow (at most mKt yY, and enough that
+# a hosts at K: by their own geometric, kept within what the deleted strains at K allow (at most mKt yY, and enough that
 # the b hosts at K carry at most K - 1 deleted each) and within the a and b hosts the tail holds
 aK[, , ] <- max(min(max(max(aKg[i, j, k], mKt[i, j, k] * (K * yY[i, j, k] - K + 1)),
                         mKt[i, j, k] - bT[i, j, k]), min(aT[i, j, k], mKt[i, j, k] * yY[i, j, k])), 0)
@@ -684,22 +679,14 @@ p1K[, , ] <- (1 - zK[i, j, k] + izK[i, j, k]) *
   ((1 - fvK) * p1_tab[as.integer(izK[i, j, k]) + 2, ivK + 1] + fvK * p1_tab[as.integer(izK[i, j, k]) + 2, ivK + 2])
 bH[, , ] <- bT[i, j, k] - bK[i, j, k]                                           # b hosts above K
 
-# t: y times the geometric's ratio between successive counts above K (for the negative binomial, x / (x + r))
-sT[, , ] <- if (tail_nb == 0) min((1 - 1 / (nbY[i, j, k] - K + 1)) * yY[i, j, k], 0.999999) else
-  min((nbY[i, j, k] - K) / (nbY[i, j, k] - K + tail_r[k]) * yY[i, j, k], 0.999999)
-
-# negative binomial: with t = sT, sum over j >= 1 of c_j t^j = (1 - t)^-r - 1 (eT), of j c_j t^j = r t (1 - t)^-(r + 1)
-# (e1T) and of j (j - 1) c_j t^j = r (r + 1) t^2 (1 - t)^-(r + 2) (e2T), where c_j t^j = P(K + j) / P(K) y^j
-eT[, , ] <- if (tail_nb == 0) 0 else expm1(-tail_r[k] * log1p(-sT[i, j, k]))
-e1T[, , ] <- if (tail_nb == 0) 0 else tail_r[k] * sT[i, j, k] * (1 + eT[i, j, k]) / (1 - sT[i, j, k])
-e2T[, , ] <- if (tail_nb == 0) 0 else (tail_r[k] + 1) * sT[i, j, k] * e1T[i, j, k] / (1 - sT[i, j, k])
+# t: y times the geometric's ratio between successive counts above K
+sT[, , ] <- min((1 - 1 / (nbY[i, j, k] - K + 1)) * yY[i, j, k], 0.999999)
 
 # w1: sum over j >= 1 of (K + j) P(K + j) / P(K) y^j, so the hosts above K with one wild-type are
 # mKt (1 - y) y^(K - 1) w1; w2: the same weighted by n - 1
-w1[, , ] <- if (tail_nb == 0) K * sT[i, j, k] / (1 - sT[i, j, k]) + sT[i, j, k] / (1 - sT[i, j, k])^2 else
-  K * eT[i, j, k] + e1T[i, j, k]
-w2[, , ] <- if (tail_nb == 0) K * (K - 1) * sT[i, j, k] / (1 - sT[i, j, k]) + (2 * K - 1) * sT[i, j, k] / (1 - sT[i, j, k])^2 +
-  sT[i, j, k] * (1 + sT[i, j, k]) / (1 - sT[i, j, k])^3 else K * (K - 1) * eT[i, j, k] + 2 * K * e1T[i, j, k] + e2T[i, j, k]
+w1[, , ] <- K * sT[i, j, k] / (1 - sT[i, j, k]) + sT[i, j, k] / (1 - sT[i, j, k])^2
+w2[, , ] <- K * (K - 1) * sT[i, j, k] / (1 - sT[i, j, k]) + (2 * K - 1) * sT[i, j, k] / (1 - sT[i, j, k])^2 +
+  sT[i, j, k] * (1 + sT[i, j, k]) / (1 - sT[i, j, k])^3
 lvA[, , ] <- gT[i, j, k] * K * aK[i, j, k]                                     # a at K, down
 f_low[, , ] <- gT[i, j, k] * bK[i, j, k] * p1K[i, j, k]                       # at K, last wild lost
 f_down[, , ] <- gT[i, j, k] * bK[i, j, k] * (K - p1K[i, j, k])               # at K, stays in b
@@ -710,7 +697,7 @@ C1[, , ] <- gT[i, j, k] * bK[i, j, k] * (K - 1) * (dK[i, j, k] - p1K[i, j, k])
 # hosts above K that lose their only wild-type: from b to a, staying pooled
 f_tail[, , ] <- gT[i, j, k] * max(min(mKt[i, j, k] * (1 - yY[i, j, k]) * yY[i, j, k]^(K - 1) * w1[i, j, k], bH[i, j, k]), 0)
 cH[, , ] <- if (w1[i, j, k] > 0) w2[i, j, k] / w1[i, j, k] else K              # ... carrying n - 1 strains
-dim(aT, bT, mY, nbY, gT, mKt, yY, nbA, aKg, aK, bK, dK, zK, izK, p1K, bH, sT, eT, e1T, e2T, w1, w2,
+dim(aT, bT, mY, nbY, gT, mKt, yY, nbA, aKg, aK, bK, dK, zK, izK, p1K, bH, sT, w1, w2,
     lvA, f_low, f_down, C1, f_tail, cH) <- c(n_age, n_het, 4)
 
 # tail hosts at n = K drop to level K - 1
@@ -978,7 +965,7 @@ dim(oTv, oPv, ERv, VRv, fanv, VVn, dVV, VVf, inVV, VV) <- c(n_age, n_het)
 # A host gives each strain 1/n of its infectiousness, so the deleted reservoir is the sum over hosts
 # of nD/n: exact at levels below K. In the tail, the per-host deleted share x(n) is taken as
 # alpha + beta / n, fitted through level K - 1 and the tail's strain-weighted share yT, and averaged
-# over the tail's counts (shifted geometric, or negative binomial with tail_nb; E[1/n] from inv_tab).
+# over the tail's counts (shifted geometric; E[1/n] from inv_tab).
 # Under selection the deleted share falls with n, so the strain-weighted share alone understates the
 # tail's deleted reservoir; under neutrality x(n) = p at every n and the split is exact.
 # The IBM evaluates an A host's infectiousness d.gam days later with that day's immunity and age, so
@@ -1004,8 +991,8 @@ btT[, , ] <- if (mK1[i, j, k] > 1e-12 * (mT[i, j, k] + tiny))
 # E[1/n] over the pooled counts, interpolated from inv_tab
 uT[, , ] <- min(log(nbT[i, j, k] - K + 1) / du_inv, n_inv - 1.000001)
 iuT[, , ] <- floor(uT[i, j, k])
-eiT[, , ] <- (1 - uT[i, j, k] + iuT[i, j, k]) * inv_tab[as.integer(iuT[i, j, k]) + 1, k] +
-  (uT[i, j, k] - iuT[i, j, k]) * inv_tab[as.integer(iuT[i, j, k]) + 2, k]
+eiT[, , ] <- (1 - uT[i, j, k] + iuT[i, j, k]) * inv_tab[as.integer(iuT[i, j, k]) + 1] +
+  (uT[i, j, k] - iuT[i, j, k]) * inv_tab[as.integer(iuT[i, j, k]) + 2]
 
 # the line averaged over the pooled counts: the pooled hosts' mean deleted share
 xT[, , ] <- min(max(yT[i, j, k] + btT[i, j, k] * (eiT[i, j, k] - 1 / nbT[i, j, k]), 0), 1)

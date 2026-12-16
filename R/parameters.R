@@ -221,19 +221,14 @@ p1_table <- function(n_z = 201, n_v = 61, n_max = 200) {
 }
 
 # E[1/n] over the tail's shifted-geometric counts (n = K + j, P(j) = pk (1 - pk)^j, pk = 1 / (nbar - K + 1))
-# on a grid of u = log(nbar - K + 1), for the tail's reservoir split; a column per state, negative binomial of size
-# r[l] (mean nbar - K) where r[l] is not 1
-inv_table <- function(K, r = rep(1, 4), n_inv = 121, n_max = 400) {
+# on a grid of u = log(nbar - K + 1), for the tail's reservoir split
+inv_table <- function(K, n_inv = 121, n_max = 400) {
   # the grid of u, and the counts above K summed over
   u <- seq(0, log(n_max), length.out = n_inv); j <- 0:40000
 
-  # one column: E[1/n] at each u for a geometric (r = 1), else a negative binomial with mean x = e^u - 1
-  col <- function(r) if (r == 1) vapply(exp(-u), function(pk) if (pk >= 1) 1 / K else sum(pk * exp(j * log1p(-pk)) / (K + j)), 0) else
-    vapply(expm1(u), function(x) if (x <= 0) 1 / K else sum(dnbinom(j, size = r, mu = x) / (K + j)), 0)
-
-  # a column per distinct shape, then one per state
-  ur <- unique(r); tab <- vapply(ur, col, numeric(n_inv))
-  list(n_inv = n_inv, du_inv = u[2], inv_tab = tab[, match(r, ur), drop = FALSE])
+  # E[1/n] at each u
+  tab <- vapply(exp(-u), function(pk) if (pk >= 1) 1 / K else sum(pk * exp(j * log1p(-pk)) / (K + j)), 0)
+  list(n_inv = n_inv, du_inv = u[2], inv_tab = tab)
 }
 
 #' The model's lookup of the chance of exactly one wild-type strain
@@ -318,7 +313,8 @@ seasonality_profile <- function(ss) {
 #' @param K strain-count cap (at least 3): levels hold 1 to K - 1 strains, and a tail holds K or more. The cost grows
 #'   linearly in K.
 #' @param n_age number of age groups after the first `d_E` days of life (12 by default), which have a group each, so the
-#'   grid has `n_age + d_E` groups. The default is accurate; `n_age = 12` is a coarse grid for quick checks.
+#'   grid has `n_age + d_E` groups. At least 12, one for each of the 12 fixed age bands. The default is accurate;
+#'   `n_age = 12` is a coarse grid for quick checks.
 #' @param n_het number of biting-heterogeneity classes (Gauss-Hermite nodes of the log-normal).
 #' @param max_age oldest age in years, `hrp2malaRia`'s `max.age`.
 #' @param ft,rdt_det,rdt_nonadherence,microscopy_use the diagnostics: the share of fevers for which treatment is
@@ -350,9 +346,6 @@ seasonality_profile <- function(ss) {
 #'   state of the infection and detection and infectiousness of A and U hosts at their own blood-stage immunity.
 #'   `FALSE`: cell means.
 #' @param n_q normal quadrature nodes for the variance closure.
-#' @param tail_r shape of the strain-count tail (counts of K or more), a single value or one for each of the states D,
-#'   A, U and T: the size r of a negative binomial for the count above K, so the share of the tail at exactly K is
-#'   (1 + x / r)^-r for a tail mean of K + x. 1 (the default) is the shifted geometric; larger r is closer to Poisson.
 #' @param ... `hrp2malaRia` constants to change from their defaults, by name (for example `d_T = 6`, `d.T = 6` or
 #'   `uV = 14`); see [ibm_defaults()] for every constant, its meaning and its default.
 #' @return A named list of the model's inputs, followed by its start state (`S0`, `P0`, `a0`, ... `rd0`), to pass to
@@ -384,9 +377,10 @@ hrp2march_parameters <- function(EIR = 20, K = 8, n_age = 120, n_het = 5, max_ag
                                  annual_nmf = c(2.235, 1.841, 1.503, 1.175, 0.928, 0.67, 0.486, 0.512, 0.475,
                                                 0.429, 0.652, 0.747, 0.804, 0.789),
                                  nmf_multiplier = 1,
-                                 ica_var = TRUE, imm_state = TRUE, n_q = 9, tail_r = 1, ...) {
-  # checks on the strain cap and the tail shape
-  stopifnot(K >= 3, length(tail_r) %in% c(1, 4), all(tail_r > 0))
+                                 ica_var = TRUE, imm_state = TRUE, n_q = 9, ...) {
+  # checks on the strain cap and the age grid (one group for each of age_edges()'s 12 fixed age bands)
+  stopifnot(K >= 3)
+  if (n_age < 12) stop("n_age must be at least 12, one group per fixed age band", call. = FALSE)
 
   # hrp2malaRia's constants, with any given in ... in place
   p <- ibm_constants(list(...))
@@ -582,9 +576,8 @@ hrp2march_parameters <- function(EIR = 20, K = 8, n_age = 120, n_het = 5, max_ag
                        mT_ = 1 / (1 - qT), mP_ = 1 / (1 - qP), vT_ = qT / (1 - qT)^2, vP_ = qP / (1 - qP)^2,
                        imm_state = as.integer(imm_state), ez = c(pars$eC, pars$eD, pars$eV)))
 
-  # the pooled count's shape by state, and its E[1/n] table
-  tail_r <- rep_len(as.numeric(tail_r), 4)
-  pars <- c(pars, inv_table(K, tail_r), list(tail_nb = as.integer(any(tail_r != 1)), tail_r = tail_r))
+  # the pooled count's E[1/n] table
+  pars <- c(pars, inv_table(K))
 
   # the start state: the model's own equilibrium (equilibrium.R)
   c(pars, equilibrium_start(pars, prop, init_freq))
