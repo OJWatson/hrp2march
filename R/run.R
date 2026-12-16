@@ -16,6 +16,7 @@
 #' @export hrp2march_generator
 NULL
 
+# the model's outputs, in the order the run returns them
 output_names <- c("freq_strain", "freq_res", "freq_inoc", "prev_all", "prev_u5", "pfpr_210",
                   "pcr_210", "inc_all", "inc_u5", "mono_clin", "eir_yr", "eir_adult",
                   "eir_expected",
@@ -69,21 +70,29 @@ output_names <- c("freq_strain", "freq_res", "freq_inoc", "prev_all", "prev_u5",
 #' run$out[c("day", "freq_strain", "pfpr_210", "inc_all")]
 #' @export
 hrp2march_run <- function(pars, days, state = NULL, every = 1, burn_years = 0) {
+  # the system at the start state in pars, and where each variable sits in its state vector
   sys <- dust2::dust_system_create(hrp2march_generator, pars, n_particles = 1)
   dust2::dust_system_set_state_initial(sys)
   ix <- dust2::dust_unpack_index(sys)
   burn <- NULL
+  # burn-in: the same run with every strain detected, full adherence, no microscopy, ft at its first value,
+  # fitness 1 and no switch
   if (burn_years > 0) {
     pb <- pars
     pb$rdt_v[] <- 1; pb$nad_v[] <- 0; pb$mic_v[] <- 0; pb$ft_v[] <- pars$ft_v[1]; pb$fitness <- 1; pb$sw_on <- 0L
     pb$seas_t0 <- (pars$seas_t0 - round(365 * burn_years)) %% 365   # so that it ends on the day of the year pars starts at
+    # run it, keep its outputs, and carry its final state on with the switch window emptied, as the IBM at
+    # seeding
     b <- hrp2march_run(pb, round(365 * burn_years), state, every)
     burn <- b$out; state <- b$state
     state[c(ix$clin_hist, ix$mono_hist, ix$trig)] <- 0
   }
+  # start from the given state, or the burn-in's
   if (!is.null(state)) dust2::dust_system_set_state(sys, state)
+  # the outputs, saved every `every` days
   idx <- unlist(ix[output_names])
   times <- seq(every, days, by = every)
+  # run, with one row per saved day
   y <- dust2::dust_system_simulate(sys, times, index_state = idx)
   out <- data.frame(day = times, t(matrix(y, nrow = length(idx))))
   names(out) <- c("day", output_names)
