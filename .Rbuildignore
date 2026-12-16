@@ -11,3 +11,4 @@
 ^.*\.Rcheck$
 ^.*\.tar\.gz$
 ^src/.*\.(o|so|dll)$
+^README\.Rmd$

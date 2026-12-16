@@ -57,7 +57,8 @@ cat(sprintf(paste0("<p class='banner'><strong>Reference bank.</strong> This page
 .claim-meta { color: #5b6673; font-size: .85em; margin-top: -.4rem; }
 </style>
 
-hrp2march is a deterministic twin of hrp2malaRia, the individual-based model (IBM) of pfhrp2/3 deletion spread. This
+[`hrp2march`](https://github.com/OJWatson/hrp2march) is a deterministic twin of
+[`hrp2malaRia`](https://github.com/OJWatson/hrp2malaRia), the individual-based model (IBM) of pfhrp2/3 deletion spread. This
 page checks how closely the twin reproduces the IBM. Each comparison is a claim with a criterion that decides it, the
 value measured against that criterion, and a status. The claims run from the state of the two models before any
 deletions are seeded, through the spread of deletions after seeding, with the rise and fall of prevalence and clinical incidence, and
@@ -65,7 +66,7 @@ the same with non-malarial fevers (NMF) on, to severe cases and deaths, the thre
 
 ## How the comparison is made {#method}
 
-The IBM bank is a set of runs of hrp2malaRia on a grid of annual EIR, the share of fevers tested (`ft`), three
+The IBM bank is a set of runs of `hrp2malaRia` on a grid of annual EIR, the share of fevers tested (`ft`), three
 levels of selection against deletions and two levels of fitness. A run burns in with deletions neutral, seeds deleted
 strains at 6% of all strains, and continues. The three selection levels set the diagnostic test's blind spot:
 **strong** (`rdt.det` 0, no microscopy, full adherence), **central** (0.25, 0.3, 0.1) and **weak** (0.5, 0.5, 0.2).
@@ -74,7 +75,7 @@ The central-selection settings at fitness 1 are run again with non-malarial feve
 and after seeding; the twin runs them with `nmf = TRUE`. Nine settings (EIR 5, 20 and 100, strong selection, ft 0.4,
 fitness 1) run with the threshold switch: once the share of the last 365 days' clinical cases that carry only deleted
 strains passes 5%, microscopy use becomes 1 after a delay of 0, 2 or 5 years. The twin runs them with the same switch.
-The core and switch runs use hrp2malaRia 0.2.0 (commit f079afe) and the fever runs 0.2.2 (commit 1f2e49d), which differs
+The core and switch runs use `hrp2malaRia` 0.2.0 (commit f079afe) and the fever runs 0.2.2 (commit 1f2e49d), which differs
 from 0.2.0 only in seeking treatment for a non-malarial fever with probability `ft` in every infection state (0.2.0 treated
 fevers in D and A hosts whatever `ft`). The twin follows 0.2.2's fever rule.
 

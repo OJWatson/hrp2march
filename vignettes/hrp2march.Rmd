@@ -13,19 +13,22 @@ library(hrp2march)
 par_default <- function() par(mar = c(4, 4, 1, 1), las = 1, bty = "l")
 ```
 
-hrp2march is a deterministic version of [hrp2malaRia](https://github.com/OJWatson/hrp2malaRia), the individual-based
-model (IBM) of the spread of pfhrp2/3 deleted malaria parasites under selection by rapid diagnostic tests (RDTs). It
+[`hrp2march`](https://github.com/OJWatson/hrp2march) is a deterministic version of
+[`hrp2malaRia`](https://github.com/OJWatson/hrp2malaRia), the individual-based model (IBM) of the spread of pfhrp2/3
+deleted malaria parasites under selection by rapid diagnostic tests (RDTs). It
 follows the average of the IBM's population instead of simulating people, so a 20 year scenario is one run of well
 under a minute and gives one answer, with no seeds. One model gives prevalence, clinical, severe and fatal malaria, and the
 deleted share of the parasites, and it can switch diagnostics part-way through a scenario.
 
-The twin's version number follows the hrp2malaRia version it mirrors by default. The model article, `vignette("model")`
-on the package site, describes how it is built, and the validation article compares it with a bank of IBM runs.
+The twin's version number follows the `hrp2malaRia` version it mirrors by default. The
+[model article](https://ojwatson.github.io/hrp2march/articles/model.html) on the package site describes how it is
+built, and the [validation article](https://ojwatson.github.io/hrp2march/articles/validation.html) compares it with a
+bank of IBM runs.
 
 ## A first run
 
 `hrp2march_parameters()` builds the inputs of one run, including the start state, and `hrp2march_run()` runs them. The
-start is the model's equilibrium at the transmission you ask for, with 6% of strains deleted. `EIR` is hrp2malaRia's
+start is the model's equilibrium at the transmission you ask for, with 6% of strains deleted. `EIR` is `hrp2malaRia`'s
 annual EIR input, and `ft` the share of fevers for which treatment is sought. With `rdt_det = 0` an RDT never detects
 a host that carries only deleted strains, so a clinical case with deleted strains alone goes untreated (unless
 microscopy or non-adherence to the test result treats it), and deleted strains are selected for.
@@ -108,7 +111,7 @@ lines(step$day / 365, step$freq_strain, lwd = 2, col = 1)
 legend("topleft", c("constant", "microscopy for half of cases from year 3"), lty = 1, lwd = 2, col = c(2, 1), bty = "n")
 ```
 
-hrp2malaRia's threshold switch changes the diagnostic within the run. Once the share of the last 365 days' clinical
+`hrp2malaRia`'s threshold switch changes the diagnostic within the run. Once the share of the last 365 days' clinical
 cases that carry only deleted strains passes `switch_threshold`, microscopy use becomes `switch_microscopy_use`
 `switch_delay` years later. The twin evaluates the rule on its expected cases, so it triggers where that share first
 crosses the threshold. The window must hold a full year of cases, so the earliest trigger is day 366.
@@ -130,7 +133,7 @@ legend("topleft", c("switch triggers", "microscopy in force"), lty = c(2, 3), bt
 
 ## Non-malarial fevers
 
-Setting `nmf = TRUE` adds non-malarial fevers by hrp2malaRia's age bands. Treatment is sought for a fever with
+Setting `nmf = TRUE` adds non-malarial fevers by `hrp2malaRia`'s age bands. Treatment is sought for a fever with
 probability `ft`, so infected hosts with a fever are tested and, if the RDT misses their deleted strains, left untreated,
 while others are treated and cleared. Treated fevers lower prevalence and strengthen selection.
 
@@ -144,7 +147,7 @@ rbind(fevers_off = c(pfpr_210 = sel$strong$pfpr_210[1], deleted_share_year_10 = 
 ## Seasonality
 
 `season` takes 365 daily multipliers of mosquito emergence, which `seasonality_profile()` builds from the seven Fourier
-terms of rainfall, as hrp2malaRia does (its `DRC` data holds them by province). The start state has no seasonality, so
+terms of rainfall, as `hrp2malaRia` does (its `DRC` data holds them by province). The start state has no seasonality, so
 run a burn-in first with `burn_years`: it runs the years before time 0 under the reference burn-in (every strain
 detected, no selection) with the seasonal cycle, so that the run starts at a point on the yearly cycle. `season_t0`
 sets the day of the year the run starts on. The slow part of settling is immunity adjusting to the lower annual
