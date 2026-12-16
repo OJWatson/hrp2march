@@ -125,6 +125,20 @@
   measured: ~
   status: ~
 
+- id: epi-after-seeding
+  group: spread
+  claim: After deletions are seeded, PfPR 2-10, clinical incidence and under-5 clinical incidence follow the IBM through the rise, the peak and the fall back.
+  criterion: >
+    for each of the three measures, outside the IBM replicate band at no more than the allowed number of the setting x
+    year points (yearly means, years 1 to 20, every EIR x ft x selection x fitness setting)
+  max_outside: 0.05
+  evidence: validation/04_compare.R on the bank, years 1 to 20
+  measured: ~
+  status: ~
+  note: >
+    Under strong selection clinical incidence rises while deletions spread, peaks around fixation and falls back as
+    immunity catches up, and prevalence rises and plateaus. Each measure has its own smooth band.
+
 - id: selection-coefficient
   group: spread
   claim: The selection coefficient, the yearly slope of the logit of the deleted strain share, matches the IBM.

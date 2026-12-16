@@ -59,8 +59,8 @@ cat(sprintf(paste0("<p class='banner'><strong>Reference bank.</strong> This page
 hrp2march is a deterministic twin of hrp2malaRia, the individual-based model (IBM) of pfhrp2/3 deletion spread. This
 page checks how closely the twin reproduces the IBM. Each comparison is a claim with a criterion that decides it, the
 value measured against that criterion, and a status. The claims run from the state of the two models before any
-deletions are seeded, through the spread of deletions after seeding and the same with non-malarial fevers (NMF) on,
-to severe cases and deaths, the threshold switch to tests that do not rely on hrp2, and checks on the twin itself.
+deletions are seeded, through the spread of deletions after seeding, with the rise and fall of prevalence and clinical incidence, and
+the same with non-malarial fevers (NMF) on, to severe cases and deaths, the threshold switch to tests that do not rely on hrp2, and checks on the twin itself.
 
 ## How the comparison is made {#method}
 
@@ -261,6 +261,50 @@ burden_fig <- function(id, ylab, title) {
     plot_layout(heights = c(1, 1.5))
 }
 
+## prevalence and clinical incidence after seeding: the rise and fall as a change from before seeding where it is clearest, strong
+## selection and fitness 1 (top, with the year the IBM's deleted share passes 95%), and year 20 at every setting against the band (bottom)
+epi_fig <- function() {
+  d <- pc("epi-after-seeding")
+  m <- c(inc = "clinical incidence", pfpr_210 = "PfPR 2-10", inc_05 = "under-5 clinical incidence")
+  before <- list(inc = pc("baseline-clinical-all"), pfpr_210 = pc("baseline-pfpr-210"))
+  ds <- pc("spread-deleted-share"); ds <- ds[ds$selection == "strong" & ds$fitness == 1 & ds$ibm_mid >= 0.95, ]
+  fix <- aggregate(year ~ eir + ft, ds, min)       # the first year the IBM's median deleted share is at least 95%
+  change <- function(k) {                          # per cent change from before seeding, each model from its own pre-seeding value
+    s <- d[d$measure == k & d$selection == "strong" & d$fitness == 1 & d$eir %in% c(1, 2, 5, 10) & d$ft %in% c(0.4, 0.6), ]
+    b <- before[[k]][c("eir", "ft", "ibm_mid", "twin")]; names(b)[3:4] <- c("b_ibm", "b_twin")
+    s <- merge(s, b, by = c("eir", "ft"))
+    for (v in c("ibm_mid", "ibm_lo", "ibm_hi")) s[[v]] <- 100 * (s[[v]] / s$b_ibm - 1)
+    s$twin <- 100 * (s$twin / s$b_twin - 1)
+    s$eirf <- factor(s$eir, sort(unique(s$eir)), paste("EIR", sort(unique(s$eir))))
+    s$ftf <- factor(s$ft, sort(unique(s$ft)), paste("ft", sort(unique(s$ft))))
+    s
+  }
+  top_fig <- function(k, title) {
+    s <- change(k); mk <- merge(unique(s[c("eir", "ft", "eirf", "ftf")]), fix, by = c("eir", "ft"))
+    ggplot(s, aes(year)) +
+      geom_hline(yintercept = 0, colour = AXIS) +
+      geom_vline(data = mk, aes(xintercept = year), colour = MUTED, linetype = "11") +
+      geom_ribbon(aes(ymin = ibm_lo, ymax = ibm_hi, fill = "IBM"), alpha = 0.16) +
+      geom_line(aes(y = ibm_mid, colour = "IBM", linetype = "IBM")) +
+      geom_line(aes(y = twin, colour = "twin", linetype = "twin")) +
+      geom_point(data = s[!s$inside, ], aes(y = twin), colour = COL[["twin"]], fill = COL[["twin"]], shape = 24, size = 1.6) +
+      facet_grid(eirf ~ ftf, scales = "free_y") + scale_y_continuous(labels = lab_pct, breaks = few_breaks) +
+      scale_x_continuous(breaks = seq(0, 20, 5)) + series_scales +
+      labs(x = "years after seeding", y = "change from before seeding", title = title) +
+      theme_cmp() + theme(strip.text.y = element_text(angle = 0))
+  }
+  end <- d[d$year == max(d$year), ]
+  bot <- function(k, ...) plot_dep(end[end$measure == k, ], paste("Year", max(d$year), "against the IBM band:", m[[k]], "at every setting"),
+                                   rows = rows_sel, cols = vars(ft), ...)
+  cap <- paste("Upper panels: change from before seeding, each model from its own pre-seeding value (the IBM band on the IBM's); strong selection, fitness 1;",
+               "a filled triangle marks a year outside the band; the dotted line is the year the IBM's median deleted share passes 95%.",
+               "Lower panels: the twin and the band as a difference from the IBM median, in per cent of that median; at each EIR the right-hand point is fitness 0.9.")
+  (top_fig("inc", "Clinical incidence after seeding, as a change from before seeding") /
+     top_fig("pfpr_210", "PfPR 2-10 after seeding, as a change from before seeding") /
+     (bot("inc", caption = FALSE) + guides(fill = "none")) / (bot("pfpr_210", caption = FALSE) + guides(fill = "none")) / bot("inc_05", extra = cap) +
+     plot_layout(heights = c(1.6, 1.6, 1, 1, 1), guides = "collect")) & theme(legend.position = "top")
+}
+
 ## the threshold switch: trigger year by EIR, and the series at the switch settings with each model's switch time
 sw_set <- read.csv(file.path(vdir, "bank_settings.csv")); sw_set <- sw_set[!is.na(sw_set$switch_threshold), ]
 sw_lab <- function(d) {
@@ -345,6 +389,7 @@ figs <- list(
     d <- pc("spread-deletion-only-cases")
     spread_fig(d, "share of clinical cases", "Clinical cases with only deleted strains over the 20 years after seeding")
   },
+  `epi-after-seeding` = epi_fig,
   `selection-coefficient` = function() plot_eir(pc("selection-coefficient"), "slope of logit(deleted share), per year",
                                                   "Selection coefficient", rows = rows_sel, scales = "free_y", rel = FALSE,
                                                   extra = "Upper panel: one line for fitness 1 and one for fitness 0.9 in each cell, labelled at the right-hand end. Lower panel: the twin's slope minus the IBM median, in logit per year; right-hand point at an EIR is fitness 0.9."),
@@ -408,7 +453,7 @@ figs <- list(
            caption = fold("Strong selection, ft 0.4, fitness 1, 20 years from 6% deleted. Triangles: fevers off (the claim); the filled triangle is the cap used for the comparison; the dotted lines are the 1% tolerance. Orange circles: fevers on, reported and not scored.")) +
       theme_cmp()
   })
-dim_of <- function(id) switch(id, `baseline-states` = c(10, 6.5), `nmf-baseline` = c(9, 15), `nmf-spread` = c(9, 15), `spread-deleted-share` = , `spread-deletion-only-cases` = , `severe-cases` = , deaths = c(9, 17), `switch-timing` = c(7, 4.2), `switch-spread` = c(9, 11),
+dim_of <- function(id) switch(id, `baseline-states` = c(10, 6.5), `nmf-baseline` = c(9, 15), `nmf-spread` = c(9, 15), `spread-deleted-share` = , `spread-deletion-only-cases` = , `severe-cases` = , deaths = c(9, 17), `epi-after-seeding` = c(9, 22), `switch-timing` = c(7, 4.2), `switch-spread` = c(9, 11),
                               `selection-coefficient` = c(9, 9.4), `strain-cap` = c(9, 3.4), c(9, 6.2))
 
 ## one claim's head and note, as markdown

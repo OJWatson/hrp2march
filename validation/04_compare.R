@@ -114,6 +114,14 @@ slopes <- function(d) { g <- split(d, d[c("id", "seed")], drop = TRUE)
 d <- score(slopes(sp_ibm), slopes(sp_tw), keys, "slope")
 add("selection-coefficient", d[is.finite(d$ibm_mid), ])
 
+# prevalence and clinical incidence after seeding: setting x year points (yearly means, years 1 to 20), each measure on its own
+# grid, as the after-seeding part of the burden claims below
+for (m in c("pfpr_210", "inc", "inc_05")) {
+  d <- score(data.frame(sp_ibm[keys], year = sp_ibm$bin, value = sp_ibm[[m]]),
+             data.frame(sp_tw[keys], year = sp_tw$bin, value = sp_tw[[m]]), c(keys, "year"), "rel", m %in% share_m)
+  d$measure <- m; add("epi-after-seeding", d)
+}
+
 # severe cases and deaths, all ages and under 5: the EIR x ft cells before seeding, as the baseline claims, and the setting x
 # year points after seeding (yearly means, years 1 to 20), each measure on its own grid
 burden <- list(`severe-cases` = c("severe", "severe_05"), deaths = c("deaths", "deaths_05"))
@@ -186,9 +194,10 @@ pool <- function(d, unit) {
              n_below = sum(d$twin < d$ibm_mid), n_units = nrow(d), unit = unit)
 }
 series <- c("spread-deleted-share", "spread-deletion-only-cases", "nmf-spread", "switch-spread")
-per_setting <- c(series, "selection-coefficient")       # claims whose units are settings, not cells
+epi <- "epi-after-seeding"
+per_setting <- c(series, "selection-coefficient", epi)  # claims whose units are settings, not cells
 multi <- c(`baseline-states` = "state", `nmf-baseline` = "measure", `nmf-spread` = "measure",   # claims that pool several measures
-           `severe-cases` = "measure", deaths = "measure", `switch-spread` = "measure")
+           `severe-cases` = "measure", deaths = "measure", `switch-spread` = "measure", `epi-after-seeding` = "measure")
 mlab <- c(pfpr_210 = "PfPR 2-10", pcr_210 = "PCR 2-10", prev_all = "all-age prevalence", inc = "clinical incidence",
           inc_05 = "under-5 incidence", eir_adult = "adult EIR", freq = "deleted share", slope = "selection coefficient",
           severe = "severe, all ages", severe_05 = "severe, under 5", deaths = "deaths, all ages", deaths_05 = "deaths, under 5",
@@ -197,12 +206,13 @@ bias_of <- function(id) {
   d <- pts[[id]]
   if (is.null(d) || id %in% c("strain-cap", "switch-timing") || !any(d$scored)) return(NULL)
   d <- d[d$scored, ]
-  if (id %in% c(series, names(burden))) d <- d[is.na(d$year) | d$year == 20, ]
+  if (id %in% c(series, names(burden), epi)) d <- d[is.na(d$year) | d$year == 20, ]
   if (id %in% names(burden)) d$measure <- paste0(d$measure, ifelse(is.na(d$year), "", "@20"))   # before seeding, and year 20
   g <- if (id %in% names(multi)) split(d, d[[multi[[id]]]]) else list(d)
   g <- g[vapply(g, nrow, 0L) > 0]
   if (id %in% names(burden)) g <- g[order(grepl("@20$", names(g)), grepl("_05", names(g)))]   # before seeding, all ages first
   if (id == "switch-spread") g <- g[order(names(g) != "freq")]
+  if (id == epi) g <- g[c("pfpr_210", "inc", "inc_05")]
   r <- do.call(rbind, lapply(g, function(x) pool(x, if (id == "selection-coefficient" || isTRUE(x$measure[1] == "slope")) "logit"
                                                    else if (id %in% series) "pp" else "pct")))
   dp <- pmin(pmax(2, ceiling(-log10(r$bias_hi - r$bias_lo)), ceiling(-log10(abs(r$bias))) + 1), 5)   # decimals: two, or enough to read the interval and the bias
@@ -215,7 +225,7 @@ bias_of <- function(id) {
   lab <- ifelse(nm %in% names(mlab), mlab[nm], ifelse(grepl("^s_", nm), sub("s_", "state ", nm), paste("state", nm)))
   if (id %in% names(burden)) { lab <- paste(lab, ifelse(y20, "at year 20", "before seeding"))
     below[y20] <- sub("cells$", "settings", below[y20]) }
-  if (id %in% c("nmf-spread", "switch-spread")) lab[!grepl("selection", lab)] <- paste(lab[!grepl("selection", lab)], "at year 20")
+  if (id %in% c("nmf-spread", "switch-spread", epi)) lab[!grepl("selection", lab)] <- paste(lab[!grepl("selection", lab)], "at year 20")
   data.frame(bias = NA_real_, bias_lo = NA_real_, bias_hi = NA_real_, bias_unit = NA_character_, n_below = NA_integer_,
              n_units = NA_integer_, bias_cell = "by measure, see claim",
              bias_text = paste0(paste(paste0(lab, ": ", est, ", ", below), collapse = "; "), "."))
@@ -258,6 +268,14 @@ set_res("nmf-spread", sprintf("deleted share outside at %d of %d setting x year 
                               no[["freq"]], np[["freq"]], 100 * no[["freq"]] / np[["freq"]], no[["slope"]], np[["slope"]],
                               100 * no[["slope"]] / np[["slope"]], sub("^[^;]*; ", "", res$measured[res$id == "nmf-spread"])),
         all(as.vector(no) <= allowed(as.vector(np), claims$`nmf-spread`$max_outside)))
+
+# prevalence and clinical incidence after seeding hold for each measure
+d <- pts[[epi]]; d <- d[d$scored, ]; ms <- c("pfpr_210", "inc", "inc_05")
+no <- tapply(!d$inside, d$measure, sum)[ms]; np <- table(d$measure)[ms]
+set_res(epi, sprintf("PfPR 2-10 outside at %d of %d setting x year points (%.0f%%), clinical incidence at %d of %d (%.0f%%), under-5 clinical incidence at %d of %d (%.0f%%); %s",
+                     no[[1]], np[[1]], 100 * no[[1]] / np[[1]], no[[2]], np[[2]], 100 * no[[2]] / np[[2]], no[[3]], np[[3]],
+                     100 * no[[3]] / np[[3]], sub("^[^;]*; ", "", res$measured[res$id == epi])),
+        all(as.vector(no) <= allowed(as.vector(np), claims[[epi]]$max_outside)))
 
 # severe cases and deaths hold before seeding and after it each
 for (id in names(burden)) {
