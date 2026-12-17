@@ -42,7 +42,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.3" id="hrp2march-023">hrp2march 0.2.3<a class="anchor" aria-label="anchor" href="#hrp2march-023"></a></h2>
-<ul><li>The twin mirrors <code>hrp2malaRia</code> 0.2.3: newborns are bitten at their own rate, hosts who die within the days the infectious reservoir looks back count for nothing in it, a new infection’s strain is drawn from the reservoir <code>d.E + delay.mos</code> days earlier, under-5 cases, severe cases and deaths count ages below 5 years, and the top fever age band is open ended.</li>
+<ul><li>
+<code>nmf_ft_da = FALSE</code> (<code>hrp2malaRia</code>’s <code>nmf.ft.DA</code>) brings back <code>hrp2malaRia</code>’s behaviour before 0.2.2, where every non-malarial fever in a D or A host was tested whatever <code>ft</code>. It is there to compare with the hrpup simulation bank; the default keeps the fix.</li>
+<li>The twin mirrors <code>hrp2malaRia</code> 0.2.3: newborns are bitten at their own rate, hosts who die within the days the infectious reservoir looks back count for nothing in it, a new infection’s strain is drawn from the reservoir <code>d.E + delay.mos</code> days earlier, under-5 cases, severe cases and deaths count ages below 5 years, and the top fever age band is open ended.</li>
 <li>
 <code>ibm_version</code> is removed: there is one behaviour, <code>hrp2malaRia</code> 0.2.3’s.</li>
 <li>The default strain cap is <code>K = 8</code>, the cap the validation uses (was 5).</li>

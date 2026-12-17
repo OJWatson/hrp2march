@@ -34,6 +34,7 @@ hrp2march_parameters(
   annual_nmf = c(2.235, 1.841, 1.503, 1.175, 0.928, 0.67, 0.486, 0.512, 0.475, 0.429,
     0.652, 0.747, 0.804, 0.789),
   nmf_multiplier = 1,
+  nmf_ft_da = TRUE,
   ica_var = TRUE,
   imm_state = TRUE,
   n_q = 9,
@@ -128,6 +129,15 @@ hrp2march_parameters(
   `hrp2malaRia`'s `fever.age.breaks` (years),
   `annual.nmf.per.age.bracket` (fevers per person per year, for each of
   which treatment is sought with probability `ft`) and `nmf.multiplier`.
+
+- nmf_ft_da:
+
+  (`hrp2malaRia`'s `nmf.ft.DA`) `TRUE` (default): a non-malarial fever
+  in a diseased (D) or asymptomatic (A) host is tested only if treatment
+  is sought (`ft`), as in `hrp2malaRia` 0.2.2 and later. `FALSE`: every
+  such fever is tested whatever `ft`, as in `hrp2malaRia` before 0.2.2
+  (the version behind the hrpup simulation bank). Fevers in S and U
+  hosts use `ft` either way.
 
 - ica_var:
 

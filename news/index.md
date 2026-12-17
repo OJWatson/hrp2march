@@ -2,6 +2,10 @@
 
 ## hrp2march 0.2.3
 
+- `nmf_ft_da = FALSE` (`hrp2malaRia`’s `nmf.ft.DA`) brings back
+  `hrp2malaRia`’s behaviour before 0.2.2, where every non-malarial fever
+  in a D or A host was tested whatever `ft`. It is there to compare with
+  the hrpup simulation bank; the default keeps the fix.
 - The twin mirrors `hrp2malaRia` 0.2.3: newborns are bitten at their own
   rate, hosts who die within the days the infectious reservoir looks
   back count for nothing in it, a new infection’s strain is drawn from

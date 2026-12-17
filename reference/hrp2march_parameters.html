@@ -79,6 +79,7 @@ result goes to <code><a href="hrp2march_run.html">hrp2march_run()</a></code>.</p
 <span>  annual_nmf <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.235</span>, <span class="fl">1.841</span>, <span class="fl">1.503</span>, <span class="fl">1.175</span>, <span class="fl">0.928</span>, <span class="fl">0.67</span>, <span class="fl">0.486</span>, <span class="fl">0.512</span>, <span class="fl">0.475</span>, <span class="fl">0.429</span>,</span>
 <span>    <span class="fl">0.652</span>, <span class="fl">0.747</span>, <span class="fl">0.804</span>, <span class="fl">0.789</span><span class="op">)</span>,</span>
 <span>  nmf_multiplier <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  nmf_ft_da <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  ica_var <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  imm_state <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  n_q <span class="op">=</span> <span class="fl">9</span>,</span>
@@ -161,6 +162,13 @@ reservoir when a new infection's strain is drawn.</p></dd>
 <dt id="arg-fever-age-breaks-annual-nmf-nmf-multiplier">fever_age_breaks, annual_nmf, nmf_multiplier<a class="anchor" aria-label="anchor" href="#arg-fever-age-breaks-annual-nmf-nmf-multiplier"></a></dt>
 <dd><p><code>hrp2malaRia</code>'s <code>fever.age.breaks</code> (years), <code>annual.nmf.per.age.bracket</code>
 (fevers per person per year, for each of which treatment is sought with probability <code>ft</code>) and <code>nmf.multiplier</code>.</p></dd>
+
+
+<dt id="arg-nmf-ft-da">nmf_ft_da<a class="anchor" aria-label="anchor" href="#arg-nmf-ft-da"></a></dt>
+<dd><p>(<code>hrp2malaRia</code>'s <code>nmf.ft.DA</code>) <code>TRUE</code> (default): a non-malarial fever in a diseased (D) or asymptomatic (A) host is tested only if
+treatment is sought (<code>ft</code>), as in <code>hrp2malaRia</code> 0.2.2 and later. <code>FALSE</code>: every such fever is tested whatever <code>ft</code>,
+as in <code>hrp2malaRia</code> before 0.2.2 (the version behind the hrpup simulation bank). Fevers in S and U hosts use <code>ft</code>
+either way.</p></dd>
 
 
 <dt id="arg-ica-var">ica_var<a class="anchor" aria-label="anchor" href="#arg-ica-var"></a></dt>
