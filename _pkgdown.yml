@@ -8,6 +8,7 @@ reference:
     contents:
       - hrp2march_parameters
       - hrp2march_run
+      - ibm_defaults
       - seasonality_profile
   - title: The compiled model
     contents:

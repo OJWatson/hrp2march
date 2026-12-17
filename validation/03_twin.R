@@ -96,7 +96,7 @@ cap_nmf$twin <- unlist(parallel::mclapply(seq_len(nrow(cap_nmf)), function(i) sl
 ## the twin at every setting, and save ----
 twin <- do.call(rbind, parallel::mclapply(split(ts, ts$id), twin_setting, mc.cores = 12))
 rownames(twin) <- NULL
-attr(twin, "design") <- list(K = K, n_age = 132, n_het = 5, init_freq = 0.06,   # 12 daily newborn groups + 120
+attr(twin, "design") <- list(K = K, n_age = 132, n_het = 5, init_freq = 0.06, hrp2march = as.character(packageVersion("hrp2march")),
                              ica_var = TRUE, imm_state = TRUE)                    # the closures, as hrp2march_parameters()
 saveRDS(twin, file.path(dir, paste0(stem, "twin.rds")), compress = "xz")
 saveRDS(list(neutral = neutral, neutral_f = neutral_f, cap = cap, cap_nmf = cap_nmf, K = K, K_ref = K_ref),

@@ -9,13 +9,11 @@ end_state <- function(days, ...) {
 }
 
 test_that("the deleted share stays at 1 for decades with every output finite and every mass non-negative", {
-  for (v in c("0.2.2", "0.2.3")) {
-    r <- end_state(30 * 365, EIR = 5, ft = 0.9, rdt_det = 0, init_freq = 0.9, ibm_version = v)
-    expect_true(all(is.finite(r$s)))
-    expect_equal(r$s[r$ix$freq_strain], 1, tolerance = 1e-12)
-    expect_gt(min(r$s[unlist(r$ix[masses])]), -1e-15)
-    expect_lt(abs(r$s[r$ix$N_tot] - 1), 1e-10)
-  }
+  r <- end_state(30 * 365, EIR = 5, ft = 0.9, rdt_det = 0, init_freq = 0.9)
+  expect_true(all(is.finite(r$s)))
+  expect_equal(r$s[r$ix$freq_strain], 1, tolerance = 1e-12)
+  expect_gt(min(r$s[unlist(r$ix[masses])]), -1e-15)
+  expect_lt(abs(r$s[r$ix$N_tot] - 1), 1e-10)
 })
 
 test_that("the deleted share dies out under a fitness cost with every output finite and every mass non-negative", {

@@ -33,7 +33,7 @@ annual EIR input, and `ft` the share of fevers for which treatment is sought. Wi
 a host that carries only deleted strains, so a clinical case with deleted strains alone goes untreated (unless
 microscopy or non-adherence to the test result treats it), and deleted strains are selected for.
 
-The default grid (`n_age = 120` age groups, `n_het = 5` biting classes and `K = 5` strains) takes tens of seconds to
+The default grid (`n_age = 120` age groups, `n_het = 5` biting classes and `K = 8` strains) takes tens of seconds to
 set up and a few more to run 20 years. This vignette uses a coarser grid so that it builds quickly.
 
 ```{r grid}

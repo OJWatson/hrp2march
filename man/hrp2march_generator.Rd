@@ -7,7 +7,7 @@
 A \code{dust_system_generator}.
 }
 \description{
-The odin2 generator of the twin, compiled when the package is installed from \code{inst/odin/hrp2march_generator.R}.
+The \code{odin2} generator of the twin, compiled when the package is installed from \code{inst/odin/hrp2march_generator.R}.
 \code{\link[=hrp2march_run]{hrp2march_run()}} uses it. It can also be given to \code{\link[dust2:dust_system_create]{dust2::dust_system_create()}} with the output of
 \code{\link[=hrp2march_parameters]{hrp2march_parameters()}}, to work with the system directly (for example to set the state or read a different set
 of variables).

@@ -75,9 +75,7 @@ The central-selection settings at fitness 1 are run again with non-malarial feve
 and after seeding; the twin runs them with `nmf = TRUE`. Nine settings (EIR 5, 20 and 100, strong selection, ft 0.4,
 fitness 1) run with the threshold switch: once the share of the last 365 days' clinical cases that carry only deleted
 strains passes 5%, microscopy use becomes 1 after a delay of 0, 2 or 5 years. The twin runs them with the same switch.
-The core and switch runs use `hrp2malaRia` 0.2.0 (commit f079afe) and the fever runs 0.2.2 (commit 1f2e49d), which differs
-from 0.2.0 only in seeking treatment for a non-malarial fever with probability `ft` in every infection state (0.2.0 treated
-fevers in D and A hosts whatever `ft`). The twin follows 0.2.2's fever rule.
+All runs use `hrp2malaRia` 0.2.3 (commit ee87a9f, the merge of that version into master).
 
 ```{r new-sets, results = "asis"}
 if (any(c("season", "long", "long_switch", "step") %in% bank$set)) cat(paste(

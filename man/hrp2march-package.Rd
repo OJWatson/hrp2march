@@ -13,7 +13,7 @@ A deterministic, mean-field version of 'hrp2malaRia', the individual-based model
 returns the daily outputs. \code{\link[=seasonality_profile]{seasonality_profile()}} turns Fourier terms of rainfall into a seasonal profile of mosquito
 emergence. The compiled model is \link{hrp2march_generator}. \code{vignette("hrp2march")} shows how to get started.
 
-The package version follows the hrp2malaRia version the twin mirrors by default, 0.2.2.
+The package version follows the \code{hrp2malaRia} version the twin mirrors, 0.2.3.
 }
 \seealso{
 Useful links:
