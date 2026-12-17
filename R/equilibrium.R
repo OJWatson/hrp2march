@@ -578,7 +578,9 @@ strain_pass <- function(pars, sw, tol) {
 # Equilibrium start state as model initial-condition parameters
 equilibrium_start <- function(pars, prop, p_del) {
   na <- pars$n_age; nh <- pars$n_het; K <- pars$K; nl <- K
-  pars$pf <- pars$pf * pars$ft_v[1]   # below, pf is the daily chance a fever moves a D or A host to T: treatment sought (ft)
+
+  # below, pf is the daily chance a fever moves a D or A host to T: treatment sought (ft), unless nmf_ft_da = 0
+  pars$pf <- pars$pf * (if (pars$nmf_ft_da == 1) pars$ft_v[1] else 1)
 
   # infectious mosquitoes at steady state for a reservoir Rtot
   Iv_out <- function(Rtot) {

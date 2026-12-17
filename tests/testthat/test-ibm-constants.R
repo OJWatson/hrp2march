@@ -62,3 +62,18 @@ test_that("longer refractory periods grow the look-backs and keep the start stat
     expect_lt(max_rel_change(o$sev_all), 1e-6)
   }
 })
+
+test_that("nmf_ft_da = FALSE tests every fever in D and A, which only matters with fevers on", {
+
+  # without fevers the switch changes nothing
+  p1 <- hrp2march_parameters(EIR = 5, n_age = 40, n_het = 3, K = 5, ft = 0.1)
+  p0 <- hrp2march_parameters(EIR = 5, n_age = 40, n_het = 3, K = 5, ft = 0.1, nmf_ft_da = FALSE)
+  expect_identical(hrp2march_run(p1, 365)$out, hrp2march_run(p0, 365)$out)
+
+  # with fevers at low ft, testing every D and A fever selects for deletions faster
+  p1 <- hrp2march_parameters(EIR = 5, n_age = 40, n_het = 3, K = 5, ft = 0.1, nmf = TRUE, rdt_det = 0)
+  p0 <- hrp2march_parameters(EIR = 5, n_age = 40, n_het = 3, K = 5, ft = 0.1, nmf = TRUE, rdt_det = 0, nmf_ft_da = FALSE)
+  f1 <- tail(hrp2march_run(p1, 5 * 365)$out$freq_strain, 1)
+  f0 <- tail(hrp2march_run(p0, 5 * 365)$out$freq_strain, 1)
+  expect_gt(f0, f1)
+})
