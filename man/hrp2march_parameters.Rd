@@ -80,7 +80,7 @@ reservoir when a new infection's strain is drawn.}
 \item{fever_age_breaks, annual_nmf, nmf_multiplier}{\code{hrp2malaRia}'s \code{fever.age.breaks} (years), \code{annual.nmf.per.age.bracket}
 (fevers per person per year, for each of which treatment is sought with probability \code{ft}) and \code{nmf.multiplier}.}
 
-\item{nmf_ft_da}{\code{TRUE} (default): a non-malarial fever in a diseased (D) or asymptomatic (A) host is tested only if
+\item{nmf_ft_da}{(\code{hrp2malaRia}'s \code{nmf.ft.DA}) \code{TRUE} (default): a non-malarial fever in a diseased (D) or asymptomatic (A) host is tested only if
 treatment is sought (\code{ft}), as in \code{hrp2malaRia} 0.2.2 and later. \code{FALSE}: every such fever is tested whatever \code{ft},
 as in \code{hrp2malaRia} before 0.2.2 (the version behind the hrpup simulation bank). Fevers in S and U hosts use \code{ft}
 either way.}
