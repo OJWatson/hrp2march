@@ -338,7 +338,7 @@ seasonality_profile <- function(ss) {
 #' @param nmf include non-malarial fevers (`hrp2malaRia`'s `include.nmf`).
 #' @param fever_age_breaks,annual_nmf,nmf_multiplier `hrp2malaRia`'s `fever.age.breaks` (years), `annual.nmf.per.age.bracket`
 #'   (fevers per person per year, for each of which treatment is sought with probability `ft`) and `nmf.multiplier`.
-#' @param nmf_ft_da `TRUE` (default): a non-malarial fever in a diseased (D) or asymptomatic (A) host is tested only if
+#' @param nmf_ft_da (`hrp2malaRia`'s `nmf.ft.DA`) `TRUE` (default): a non-malarial fever in a diseased (D) or asymptomatic (A) host is tested only if
 #'   treatment is sought (`ft`), as in `hrp2malaRia` 0.2.2 and later. `FALSE`: every such fever is tested whatever `ft`,
 #'   as in `hrp2malaRia` before 0.2.2 (the version behind the hrpup simulation bank). Fevers in S and U hosts use `ft`
 #'   either way.
