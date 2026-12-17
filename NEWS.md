@@ -7,6 +7,13 @@
 * The default strain cap is `K = 8`, the cap the validation uses (was 5).
 * Runs held past fixation (or past the loss of deleted strains) stay finite and non-negative: an age group's emptied state
   (T and P once deletions have fixed and nothing is detected) no longer distorts the second-order ageing.
+* Any `hrp2malaRia` constant can be set by name through `hrp2march_parameters(...)` or `hrp2march_run(...)`. The full list,
+  with meanings and defaults, is documented in `ibm_defaults()`.
+* The refractory look-back and the newborn cohort padding are sized from the refractory periods, so other values of
+  `uC`, `uV` and so on work (validated at the defaults only).
+* `tail_r` is removed: the strain tail above the cap is geometric. `hrp2march_parameters()` stops if `n_age` is below 12.
+* The validation bank covers re-equilibration after fixation and after a switch, seasonal profiles and step changes in
+  inputs; every claim against the IBM passes.
 
 # hrp2march 0.2.2
 
