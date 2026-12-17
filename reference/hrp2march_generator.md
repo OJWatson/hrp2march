@@ -1,7 +1,7 @@
 # The compiled model
 
-The odin2 generator of the twin, compiled when the package is installed
-from `inst/odin/hrp2march_generator.R`.
+The `odin2` generator of the twin, compiled when the package is
+installed from `inst/odin/hrp2march_generator.R`.
 [`hrp2march_run()`](https://ojwatson.github.io/hrp2march/reference/hrp2march_run.md)
 uses it. It can also be given to
 [`dust2::dust_system_create()`](https://mrc-ide.github.io/dust2/reference/dust_system_create.html)

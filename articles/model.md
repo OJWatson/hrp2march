@@ -104,17 +104,17 @@ split by strain count and by whether they carry a wild-type strain.
 Hosts with several strains almost always carry a wild-type one while
 deletions are rare.
 
-At the default grid (`n_age = 120`, `n_het = 5`, `K = 5`) there are 132
+At the default grid (`n_age = 120`, `n_het = 5`, `K = 8`) there are 132
 age groups (12 daily groups for the first 12 days of life, then 120) and
-5 biting classes, so 660 cells. Each cell holds 95 numbers: S and P (2);
-for each of the 4 infected states and each of the 5 strain levels, the
-hosts without a wild-type strain, the hosts with one and their deleted
-strains (60); the summed strains of the pooled level, for both groups in
-each infected state (8); four mean immunities, two spreads and the
-never-boosted share (7); and three immunities in each of the six states
-(18). With the mosquitoes, the delay lines (records of the last few
-days’ values), the switch window and the outputs, the state has 63,528
-numbers, and a 20 year run takes tens of seconds on one core.
+5 biting classes, so 660 cells. Each cell holds 131 numbers: S and P
+(2); for each of the 4 infected states and each of the 8 strain levels,
+the hosts without a wild-type strain, the hosts with one and their
+deleted strains (96); the summed strains of the pooled level, for both
+groups in each infected state (8); four mean immunities, two spreads and
+the never-boosted share (7); and three immunities in each of the six
+states (18). With the mosquitoes, the delay lines (records of the last
+few days’ values), the switch window and the outputs, the state has
+87,312 numbers, and a 20 year run takes tens of seconds on one core.
 
 A day follows the IBM’s order:
 
@@ -136,14 +136,16 @@ in D, A, U and T carries at least one strain.
 ## Age, heterogeneity and demography
 
 **Age groups.** The first `d.E` = 12 days of life have a group each, so
-everyone moves on every day. After them, `n_age` groups are spaced
-evenly in log(1 + age) up to `max_age` = 100 years, with a boundary at
-each of 0, 1, 2, 5, 10, 15, 20, 21, 30, 40, 60, 80 and 100 years so that
-the IBM’s reporting windows (under 5, 2-10, the mothers aged 20-21) fall
-on group edges. The grid is fine at young ages because that is where the
-chance of severe disease changes fastest with immunity. The default grid
-has 132 groups. At 120 groups every baseline output is within 0.06% of
-the same model at 240, and at 60 within 0.33%.
+everyone moves on every day. After them, `n_age` groups run up to
+`max_age` = 100 years, with a boundary at each of 0, 1, 2, 5, 10, 15,
+20, 21, 30, 40, 60, 80 and 100 years so that the IBM’s reporting windows
+(under 5, 2-10, the mothers aged 20-21) fall on group edges. Each
+interval between two boundaries gets a number of groups in proportion to
+its width in log(1 + age), and those groups are evenly spaced in age
+within the interval. The grid is fine at young ages because that is
+where the chance of severe disease changes fastest with immunity. The
+default grid has 132 groups. At 120 groups every baseline output is
+within 0.06% of the same model at 240, and at 60 within 0.33%.
 
 **Second-order ageing.** People leave an age group for the next at the
 group’s upper edge, so the outflow should carry the state shares and
@@ -170,14 +172,7 @@ variance. A host’s biting rate also has an age factor.
 mean life of 21 years) and births equal to deaths, which gives an
 exponential age distribution.
 
-**Newborns.** `hrp2malaRia`’s bites use each person’s biting rate `d.E`
-days back, so a newborn is bitten at the rate of the person it replaced
-for its first 12 days. With `ibm_version = "0.2.2"` the heterogeneity
-index of the daily groups is then the predecessor’s class: a log-normal
-with the death-weighted mean and spread of the dead’s age factor times
-their zeta, on the same nodes. At day 12 newborns take their own class,
-shared out by the node weights. With `ibm_version = "0.2.3"` newborns
-are bitten at their own rate and nothing is mixed. Newborns start as if
+**Newborns.** Newborns are bitten at their own rate. They start as if
 just boosted (`hrp2malaRia` sets their last bite and infection times to
 their birth day), so along the daily groups the chance a boost is
 allowed is one minus the cohort’s boosts over the last `u - 1` days.
@@ -193,13 +188,16 @@ The infectious reservoir is the humans’ infectiousness to mosquitoes,
 summed over people, `d.gam` = 12 days back (the twin keeps a delay line
 of it). D, T and U hosts contribute their state’s infectiousness, and A
 hosts one between U’s and D’s that depends on their own blood-stage
-immunity.
+immunity. Hosts who die within the `d.gam - 1` days the reservoir looks
+back count for nothing in it, so every state’s contribution is
+multiplied by the chance of surviving those days.
 
 **Mosquitoes carry no strain type in `hrp2malaRia`.** A new human
 infection’s strain is drawn from the human reservoir’s deleted share
-`delay.mos` days earlier, with the deleted share weighted by `fitness`.
-The twin keeps a delay line of the two reservoir totals, so it needs no
-two-strain mosquito compartments.
+`d.E + delay.mos` days earlier (the reservoir that infected the
+mosquitoes biting `d.E` days ago), with the deleted share weighted by
+`fitness`. The twin keeps a delay line of the two reservoir totals, so
+it needs no two-strain mosquito compartments.
 
 ## Immunity
 
@@ -238,7 +236,7 @@ and the same biting rate, so each day they all face the same chance of
 infection. By chance, though, some have been infected often and some
 rarely, and since each infection boosts immunity, their immunities
 differ. In a cell of eight-year-olds at EIR 50 (middle biting class),
-clinical immunity has a mean of 31 with a standard deviation of 4.7.
+clinical immunity has a mean of 30 with a standard deviation of 4.7.
 
 **Why that matters.** The chance that an infection becomes clinical,
 phi, is a curved function of immunity, and so is the chance that it
@@ -322,15 +320,15 @@ spread on and off, each at its own equilibrium on the default grid.
 
 | per person per year | EIR 5, off | on | change | EIR 50, off | on | change |
 |:---|---:|---:|---:|---:|---:|---:|
-| clinical incidence, all ages | 0.4405 | 0.4427 | +0.5% | 0.7494 | 0.7575 | +1.1% |
-| clinical incidence, under 5 | 0.5739 | 0.5713 | -0.5% | 2.166 | 2.171 | +0.2% |
-| severe incidence, all ages | 0.005642 | 0.006276 | +11.2% | 0.007898 | 0.008734 | +10.6% |
-| severe incidence, under 5 | 0.02044 | 0.02176 | +6.4% | 0.03445 | 0.03799 | +10.3% |
+| clinical incidence, all ages | 0.4389 | 0.441 | +0.5% | 0.753 | 0.7611 | +1.1% |
+| clinical incidence, under 5 | 0.5664 | 0.5639 | -0.5% | 2.172 | 2.176 | +0.2% |
+| severe incidence, all ages | 0.005574 | 0.006206 | +11.3% | 0.007975 | 0.008806 | +10.4% |
+| severe incidence, under 5 | 0.0201 | 0.0214 | +6.5% | 0.03479 | 0.03829 | +10.1% |
 
 Clinical incidence over all ages changes little (+0.5% at EIR 5 and
 +1.1% at EIR 50), because the young children, where the curve bends
 down, and the older children and adults, where it bends up, partly
-cancel. Severe incidence rises by 11.2% at EIR 5 and 10.6% at EIR 50,
+cancel. Severe incidence rises by 11.3% at EIR 5 and 10.4% at EIR 50,
 because the severe curve bends up wherever severe cases occur (Figure
 4).
 
@@ -424,17 +422,17 @@ Indexing by count and wild-type presence, rather than by both counts
 than with its square.
 
 ![\*\*Figure 6.\*\* How many strains infected hosts carry, at EIR 5 and
-50, from the twin's state after a year's run. Counts 1 to 4 are tracked
+50, from the twin's state after a year's run. Counts 1 to 7 are tracked
 exactly (dark: a wild-type strain present; light: deleted strains only).
-Hosts with 5 or more are pooled; the pale bars show the shape the twin
+Hosts with 8 or more are pooled; the pale bars show the shape the twin
 assumes inside the pooled level, from its mean count. The dashed line is
 the default cap, the dotted line the cap of 8 used in the
 validation.](model_files/figure-html/strains-1.png)
 
 **Figure 6.** How many strains infected hosts carry, at EIR 5 and 50,
-from the twin’s state after a year’s run. Counts 1 to 4 are tracked
+from the twin’s state after a year’s run. Counts 1 to 7 are tracked
 exactly (dark: a wild-type strain present; light: deleted strains only).
-Hosts with 5 or more are pooled; the pale bars show the shape the twin
+Hosts with 8 or more are pooled; the pale bars show the shape the twin
 assumes inside the pooled level, from its mean count. The dashed line is
 the default cap, the dotted line the cap of 8 used in the validation.
 
@@ -453,11 +451,9 @@ does not track. The strain layer needs three.
   nothing else.
 - Inside the pooled level the count is taken to be shifted-geometric
   (each count above `K` less likely than the one below by a constant
-  factor, set by the level’s mean count), or negative binomial of shape
-  `tail_r` (a geometric is shape 1; larger shapes are closer to
-  Poisson). Every pooled host loses a strain with a probability common
-  to both groups, so the pooled level’s total flows do not depend on the
-  group.
+  factor, set by the level’s mean count). Every pooled host loses a
+  strain with a probability common to both groups, so the pooled level’s
+  total flows do not depend on the group.
 - The pooled level’s share of the deleted reservoir. Each host splits
   its infectiousness equally among its strains, so what counts is each
   pooled host’s deleted share `nD / n`, and under selection that share
@@ -479,8 +475,8 @@ at. What it approximates is how those strains are spread among the
 pooled hosts, and that matters little once hosts carry many strains.
 
 The selection coefficient, the yearly gain in the log-odds of the
-deleted share, is within 0.5% of its value at `K = 30` with a cap of 8,
-the cap the validation uses, and within 1.4% with the default cap of 5
+deleted share, is within 0.4% of its value at `K = 30` with a cap of 8,
+the cap the validation uses, and within 1.3% with the default cap of 5
 (at EIR 2, 20 and 100; the strain-cap claim of the validation article).
 
 In a single-cell test (fixed infection chance, chance of clinical
@@ -531,13 +527,13 @@ progression and before strain loss, every host has a fever with
 probability `1 - exp(-r / 365)`, with `r` from `hrp2malaRia`’s age bands
 (`fever.age.breaks`, `annual.nmf.per.age.bracket` times
 `nmf.multiplier`), averaged over each age group. Treatment is sought
-with probability `ft` (`hrp2malaRia` 0.2.2). A host in D or A with a
-wild-type strain goes to T with its strains with probability `ft`, and
-otherwise with probability `ft` times `qd`. A host in S goes to P, and
-one in U to T with its strains, with probability `rdt_nonadherence`
-times `ft`. T and P are untouched, and treatment of a fever is not
-counted as incidence. The refractory and variance closures take a
-treated fever as the chance a D or A host is sent to T.
+with probability `ft`. A host in D or A with a wild-type strain goes to
+T with its strains with probability `ft`, and otherwise with probability
+`ft` times `qd`. A host in S goes to P, and one in U to T with its
+strains, with probability `rdt_nonadherence` times `ft`. T and P are
+untouched, and treatment of a fever is not counted as incidence. The
+refractory and variance closures take a treated fever as the chance a D
+or A host is sent to T.
 
 ## Severe disease and deaths
 
@@ -645,30 +641,12 @@ day 0, as they do in the IBM at seeding.
   state at the end of the day.
 - All-age PCR prevalence (`pcr_all`) is D + T + A + q^0.186 U at the end
   of the day, as `S.PCR.All`.
-- Ages are in whole days: under-5 cases count up to 5 years and a day,
-  and 2-10 year olds and adults are strictly above 2 and 18 years.
-  Under-5 severe cases and deaths count as the clinical cases do.
+- Ages are in whole days: under-5 cases, severe cases and deaths count
+  ages below 5 years, as their denominator does, and 2-10 year olds and
+  adults are strictly above 2 and 18 years.
 - `eir_adult` is the IBM’s `S.dEIR` x 365: bitten over-18s per day, at
   most one bite a day. `eir_expected` is the expected number of bites
   without that cap.
-
-## Following `hrp2malaRia` versions
-
-`ibm_version` sets every behaviour that `hrp2malaRia` 0.2.3 fixes, so
-the twin flips with the IBM.
-
-|  | `"0.2.2"` (default) | `"0.2.3"` |
-|----|----|----|
-| Newborns, first 12 days | bitten at their predecessor’s rate | bitten at their own rate |
-| The reservoir | counts hosts who died within `d.gam - 1` days, and A hosts with a newborn’s immunity | counts them for nothing (every state’s contribution is multiplied by the chance of surviving `d.gam - 1` days) |
-| A new infection’s strain | drawn from the reservoir `delay.mos` days earlier | `d.E + delay.mos` days earlier |
-| Under-5 cases, severe cases, deaths | ages up to 5 years and a day | ages below 5 years |
-| Top fever band |  | open ended (no change at the default bands and `max_age`) |
-
-Its other fixes need nothing in the twin: maternal immunity before dying
-mothers are reset (the twin’s mother rule already takes every 20-21 year
-old), 2-10 prevalence with a single 2-10 year old, and removed browser
-calls.
 
 ## Checking the twin
 
@@ -680,4 +658,5 @@ behaviours on a small grid: the population is conserved, the start is
 flat without selection, the deleted share does not move under
 neutrality, a constant time series equals the scalar, the threshold
 switch triggers when the window share passes the threshold, seasonality
-off equals no seasonality, and both `ibm_version`s run.
+off equals no seasonality, and a deleted share held at fixation or at
+loss for decades stays finite and non-negative.

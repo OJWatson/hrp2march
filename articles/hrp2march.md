@@ -31,7 +31,7 @@ strains, so a clinical case with deleted strains alone goes untreated
 deleted strains are selected for.
 
 The default grid (`n_age = 120` age groups, `n_het = 5` biting classes
-and `K = 5` strains) takes tens of seconds to set up and a few more to
+and `K = 8` strains) takes tens of seconds to set up and a few more to
 run 20 years. This vignette uses a coarser grid so that it builds
 quickly.
 
@@ -48,12 +48,12 @@ run <- hrp2march_run(pars, days = 10 * 365, every = 30)
 
 head(run$out[c("day", "freq_strain", "pfpr_210", "inc_all", "sev_all")])
 #>   day freq_strain  pfpr_210     inc_all      sev_all
-#> 1  30  0.06019170 0.4210183 0.001804706 2.224727e-05
-#> 2  60  0.06046416 0.4218998 0.001806063 2.226432e-05
-#> 3  90  0.06076729 0.4225644 0.001807095 2.227646e-05
-#> 4 120  0.06108959 0.4230597 0.001807709 2.228292e-05
-#> 5 150  0.06142391 0.4234305 0.001808089 2.228625e-05
-#> 6 180  0.06176576 0.4237109 0.001808331 2.228779e-05
+#> 1  30  0.06019122 0.4201731 0.001805687 2.220411e-05
+#> 2  60  0.06043878 0.4210541 0.001807048 2.222114e-05
+#> 3  90  0.06072007 0.4217182 0.001808083 2.223324e-05
+#> 4 120  0.06102078 0.4222130 0.001808700 2.223966e-05
+#> 5 150  0.06133410 0.4225832 0.001809082 2.224295e-05
+#> 6 180  0.06165546 0.4228630 0.001809324 2.224446e-05
 ```
 
 ``` r
@@ -157,7 +157,7 @@ sw <- hrp2march_run(do.call(hrp2march_parameters, c(list(EIR = 20, rdt_det = 0, 
 trig <- tail(sw$out$trig, 1)
 c(trigger_year = trig / 365, microscopy_from_year = (trig + 365) / 365)
 #>         trigger_year microscopy_from_year 
-#>             10.33425             11.33425
+#>             10.80274             11.80274
 ```
 
 ``` r
@@ -186,8 +186,8 @@ fev <- hrp2march_run(do.call(hrp2march_parameters, c(list(EIR = 20, rdt_det = 0,
 rbind(fevers_off = c(pfpr_210 = sel$strong$pfpr_210[1], deleted_share_year_10 = sel$strong$freq_strain[120]),
       fevers_on = c(pfpr_210 = fev$pfpr_210[1], deleted_share_year_10 = fev$freq_strain[120]))
 #>             pfpr_210 deleted_share_year_10
-#> fevers_off 0.4210183             0.1148371
-#> fevers_on  0.3870173             0.1840897
+#> fevers_off 0.4201731             0.1111725
+#> fevers_on  0.3862586             0.1718066
 ```
 
 ## Seasonality

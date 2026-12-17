@@ -1,7 +1,7 @@
 # Build the parameters of one run
 
 Sets up the age and biting-heterogeneity grid, the strain layer,
-hrp2malaRia's human and mosquito constants, the diagnostics, and the
+`hrp2malaRia`'s human and mosquito constants, the diagnostics, and the
 start state. The start is the model's equilibrium without seasonality,
 with every strain detected and full adherence (as the burn-in of the
 reference runs), and with deleted strains at `init_freq`. The result
@@ -13,7 +13,7 @@ goes to
 ``` r
 hrp2march_parameters(
   EIR = 20,
-  K = 5,
+  K = 8,
   n_age = 120,
   n_het = 5,
   max_age = 100,
@@ -34,11 +34,10 @@ hrp2march_parameters(
   annual_nmf = c(2.235, 1.841, 1.503, 1.175, 0.928, 0.67, 0.486, 0.512, 0.475, 0.429,
     0.652, 0.747, 0.804, 0.789),
   nmf_multiplier = 1,
-  ibm_version = "0.2.2",
   ica_var = TRUE,
   imm_state = TRUE,
   n_q = 9,
-  tail_r = 1
+  ...
 )
 ```
 
@@ -46,10 +45,10 @@ hrp2march_parameters(
 
 - EIR:
 
-  hrp2malaRia's `EIR` input, per year: it sets the mosquito density by
-  hrp2malaRia's formula. The realised EIR is an output (`eir_adult`
-  matches hrp2malaRia's `S.dEIR` x 365). With seasonality the density is
-  kept and emergence varies around it, as in hrp2malaRia, so the
+  `hrp2malaRia`'s `EIR` input, per year: it sets the mosquito density by
+  `hrp2malaRia`'s formula. The realised EIR is an output (`eir_adult`
+  matches `hrp2malaRia`'s `S.dEIR` x 365). With seasonality the density
+  is kept and emergence varies around it, as in `hrp2malaRia`, so the
   realised annual EIR shifts.
 
 - K:
@@ -59,9 +58,10 @@ hrp2march_parameters(
 
 - n_age:
 
-  number of age groups after the first d.E (12) days of life, which have
-  a group each, so the grid has `n_age + 12` groups. The default is
-  accurate; `n_age = 12` is a coarse grid for quick checks.
+  number of age groups after the first `d_E` days of life (12 by
+  default), which have a group each, so the grid has `n_age + d_E`
+  groups. At least 12, one for each of the 12 fixed age bands. The
+  default is accurate; `n_age = 12` is a coarse grid for quick checks.
 
 - n_het:
 
@@ -70,7 +70,7 @@ hrp2march_parameters(
 
 - max_age:
 
-  oldest age in years, hrp2malaRia's `max.age`.
+  oldest age in years, `hrp2malaRia`'s `max.age`.
 
 - ft, rdt_det, rdt_nonadherence, microscopy_use:
 
@@ -79,8 +79,8 @@ hrp2march_parameters(
   of non-adherence to a negative test (treated anyway), and the share of
   cases tested by microscopy. Each is a single value, or a vector of
   values at the knot times `tt` (days). A value holds from its knot
-  time, that is from day `tt + 1`, so hrp2malaRia's value for day d of a
-  run is the knot at time d - 1.
+  time, that is from day `tt + 1`, so `hrp2malaRia`'s value for day d of
+  a run is the knot at time d - 1.
 
 - tt:
 
@@ -89,7 +89,7 @@ hrp2march_parameters(
 
 - switch_threshold, switch_delay, switch_microscopy_use:
 
-  hrp2malaRia's threshold switch. Once the share of the last 365 days'
+  `hrp2malaRia`'s threshold switch. Once the share of the last 365 days'
   clinical cases that carry only deleted strains exceeds
   `switch_threshold` (`NA`: no switch), microscopy use becomes
   `switch_microscopy_use` after `switch_delay` years. The window must
@@ -103,14 +103,14 @@ hrp2march_parameters(
 
 - season_t0:
 
-  hrp2malaRia's global time (days) at the twin's time 0, which sets the
-  day of the year the run starts on: its time at seeding for the
+  `hrp2malaRia`'s global time (days) at the twin's time 0, which sets
+  the day of the year the run starts on: its time at seeding for the
   reference runs' staging (burn-in, then continuation), 0 for a fresh
   run.
 
 - fitness:
 
-  relative fitness of deleted strains (hrp2malaRia's `fitness`): it
+  relative fitness of deleted strains (`hrp2malaRia`'s `fitness`): it
   weights their share of the reservoir when a new infection's strain is
   drawn.
 
@@ -121,26 +121,13 @@ hrp2march_parameters(
 
 - nmf:
 
-  include non-malarial fevers (hrp2malaRia's `include.nmf`).
+  include non-malarial fevers (`hrp2malaRia`'s `include.nmf`).
 
 - fever_age_breaks, annual_nmf, nmf_multiplier:
 
-  hrp2malaRia's `fever.age.breaks` (years), `annual.nmf.per.age.bracket`
-  (fevers per person per year, for each of which treatment is sought
-  with probability `ft`) and `nmf.multiplier`.
-
-- ibm_version:
-
-  the hrp2malaRia behaviour to follow, `"0.2.2"` (the default) or
-  `"0.2.3"`. Version 0.2.3 fixes these: newborns are bitten at their own
-  rate, not their predecessor's, for their first d.E (12) days; hosts
-  who died within the d.gam - 1 days the reservoir looks back no longer
-  count in it (0.2.2 counts them, and A hosts with a newborn's immunity,
-  so fully infectious); a new infection's strain is drawn from the
-  reservoir d.E + delay.mos days earlier, not delay.mos; under-5 cases,
-  severe cases and deaths count ages below 5 years, as their denominator
-  does (0.2.2: up to 5 years and a day); the top fever age band is open
-  ended.
+  `hrp2malaRia`'s `fever.age.breaks` (years),
+  `annual.nmf.per.age.bracket` (fevers per person per year, for each of
+  which treatment is sought with probability `ft`) and `nmf.multiplier`.
 
 - ica_var:
 
@@ -162,13 +149,12 @@ hrp2march_parameters(
 
   normal quadrature nodes for the variance closure.
 
-- tail_r:
+- ...:
 
-  shape of the strain-count tail (counts of K or more), a single value
-  or one for each of the states D, A, U and T: the size r of a negative
-  binomial for the count above K, so the share of the tail at exactly K
-  is (1 + x / r)^-r for a tail mean of K + x. 1 (the default) is the
-  shifted geometric; larger r is closer to Poisson.
+  `hrp2malaRia` constants to change from their defaults, by name (for
+  example `d_T = 6`, `d.T = 6` or `uV = 14`); see
+  [`ibm_defaults()`](https://ojwatson.github.io/hrp2march/reference/ibm_defaults.md)
+  for every constant, its meaning and its default.
 
 ## Value
 
@@ -186,7 +172,7 @@ groups included. The diagnostics are held as values at the knots (`tt`,
 ## Details
 
 Solving the start state is the slow part of a scenario: tens of seconds
-at the default grid (`K = 5`, `n_age = 120`, `n_het = 5`) and a couple
+at the default grid (`K = 8`, `n_age = 120`, `n_het = 5`) and a couple
 of seconds for a small one such as `n_age = 12, n_het = 2, K = 3`. The
 start depends on `EIR`, the first value of `ft`, `init_freq`, `nmf` and
 the grid and closure settings. It does not depend on `rdt_det`,
@@ -211,4 +197,7 @@ hrp2march_parameters(EIR = 20, rdt_det = 0, switch_threshold = 0.05, switch_dela
 # the treatment rate steps from 0.4 to 0.6 after one year
 pars <- hrp2march_parameters(EIR = 20, tt = c(0, 365), ft = c(0.4, 0.6),
                              n_age = 12, n_het = 2, K = 3)
+
+# a longer refractory period of severe immunity than hrp2malaRia's default
+pars <- hrp2march_parameters(EIR = 20, uV = 14.5, n_age = 12, n_het = 2, K = 3)
 ```

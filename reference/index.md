@@ -6,6 +6,8 @@
   : Build the parameters of one run
 - [`hrp2march_run()`](https://ojwatson.github.io/hrp2march/reference/hrp2march_run.md)
   : Run the model
+- [`ibm_defaults()`](https://ojwatson.github.io/hrp2march/reference/ibm_defaults.md)
+  : hrp2malaRia's default constants
 - [`seasonality_profile()`](https://ojwatson.github.io/hrp2march/reference/seasonality_profile.md)
   : Annual seasonal profile from Fourier terms
 

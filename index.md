@@ -12,8 +12,7 @@ and fatal malaria, and the deleted share of parasites, with RDT
 switches, time-varying diagnostics, fevers and seasonality.
 
 The twin’s version number follows the `hrp2malaRia` version it mirrors
-by default (0.2.2), and `ibm_version = "0.2.3"` follows `hrp2malaRia`
-0.2.3.
+(0.2.3).
 
 ## What it shows
 

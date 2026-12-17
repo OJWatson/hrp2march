@@ -12,8 +12,7 @@ and fatal malaria, and the deleted share of parasites, with RDT
 switches, time-varying diagnostics, fevers and seasonality.
 
 The twin’s version number follows the `hrp2malaRia` version it mirrors
-by default (0.2.2), and `ibm_version = "0.2.3"` follows `hrp2malaRia`
-0.2.3.
+(0.2.3).
 
 ## What it shows
 
@@ -109,6 +108,8 @@ README is built from `README.Rmd` with
   : Build the parameters of one run
 - [`hrp2march_run()`](https://ojwatson.github.io/hrp2march/reference/hrp2march_run.md)
   : Run the model
+- [`ibm_defaults()`](https://ojwatson.github.io/hrp2march/reference/ibm_defaults.md)
+  : hrp2malaRia's default constants
 - [`seasonality_profile()`](https://ojwatson.github.io/hrp2march/reference/seasonality_profile.md)
   : Annual seasonal profile from Fourier terms
 

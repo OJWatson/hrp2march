@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">hrp2march</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,7 +95,7 @@ deleted strains, so a clinical case with deleted strains alone goes
 untreated (unless microscopy or non-adherence to the test result treats
 it), and deleted strains are selected for.</p>
 <p>The default grid (<code>n_age = 120</code> age groups,
-<code>n_het = 5</code> biting classes and <code>K = 5</code> strains)
+<code>n_het = 5</code> biting classes and <code>K = 8</code> strains)
 takes tens of seconds to set up and a few more to run 20 years. This
 vignette uses a coarser grid so that it builds quickly.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
@@ -107,12 +107,12 @@ days.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">run</span><span class="op">$</span><span class="va">out</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"day"</span>, <span class="st">"freq_strain"</span>, <span class="st">"pfpr_210"</span>, <span class="st">"inc_all"</span>, <span class="st">"sev_all"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   day freq_strain  pfpr_210     inc_all      sev_all</span></span>
-<span><span class="co">#&gt; 1  30  0.06019170 0.4210183 0.001804706 2.224727e-05</span></span>
-<span><span class="co">#&gt; 2  60  0.06046416 0.4218998 0.001806063 2.226432e-05</span></span>
-<span><span class="co">#&gt; 3  90  0.06076729 0.4225644 0.001807095 2.227646e-05</span></span>
-<span><span class="co">#&gt; 4 120  0.06108959 0.4230597 0.001807709 2.228292e-05</span></span>
-<span><span class="co">#&gt; 5 150  0.06142391 0.4234305 0.001808089 2.228625e-05</span></span>
-<span><span class="co">#&gt; 6 180  0.06176576 0.4237109 0.001808331 2.228779e-05</span></span></code></pre></div>
+<span><span class="co">#&gt; 1  30  0.06019122 0.4201731 0.001805687 2.220411e-05</span></span>
+<span><span class="co">#&gt; 2  60  0.06043878 0.4210541 0.001807048 2.222114e-05</span></span>
+<span><span class="co">#&gt; 3  90  0.06072007 0.4217182 0.001808083 2.223324e-05</span></span>
+<span><span class="co">#&gt; 4 120  0.06102078 0.4222130 0.001808700 2.223966e-05</span></span>
+<span><span class="co">#&gt; 5 150  0.06133410 0.4225832 0.001809082 2.224295e-05</span></span>
+<span><span class="co">#&gt; 6 180  0.06165546 0.4228630 0.001809324 2.224446e-05</span></span></code></pre></div>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">par_default</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">run</span><span class="op">$</span><span class="va">out</span><span class="op">$</span><span class="va">day</span> <span class="op">/</span> <span class="fl">365</span>, <span class="va">run</span><span class="op">$</span><span class="va">out</span><span class="op">$</span><span class="va">freq_strain</span>, type <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.12</span><span class="op">)</span>,</span>
@@ -253,7 +253,7 @@ trigger is day 366.</p>
 <span><span class="va">trig</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">sw</span><span class="op">$</span><span class="va">out</span><span class="op">$</span><span class="va">trig</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>trigger_year <span class="op">=</span> <span class="va">trig</span> <span class="op">/</span> <span class="fl">365</span>, microscopy_from_year <span class="op">=</span> <span class="op">(</span><span class="va">trig</span> <span class="op">+</span> <span class="fl">365</span><span class="op">)</span> <span class="op">/</span> <span class="fl">365</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         trigger_year microscopy_from_year </span></span>
-<span><span class="co">#&gt;             10.33425             11.33425</span></span></code></pre></div>
+<span><span class="co">#&gt;             10.80274             11.80274</span></span></code></pre></div>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">par_default</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">sw</span><span class="op">$</span><span class="va">out</span><span class="op">$</span><span class="va">day</span> <span class="op">/</span> <span class="fl">365</span>, <span class="va">sw</span><span class="op">$</span><span class="va">out</span><span class="op">$</span><span class="va">freq_strain</span>, type <span class="op">=</span> <span class="st">"l"</span>, lwd <span class="op">=</span> <span class="fl">2</span>, xlab <span class="op">=</span> <span class="st">"years"</span>, ylab <span class="op">=</span> <span class="st">"deleted share of strains"</span><span class="op">)</span></span>
@@ -276,8 +276,8 @@ and strengthen selection.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>fevers_off <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>pfpr_210 <span class="op">=</span> <span class="va">sel</span><span class="op">$</span><span class="va">strong</span><span class="op">$</span><span class="va">pfpr_210</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, deleted_share_year_10 <span class="op">=</span> <span class="va">sel</span><span class="op">$</span><span class="va">strong</span><span class="op">$</span><span class="va">freq_strain</span><span class="op">[</span><span class="fl">120</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>      fevers_on <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>pfpr_210 <span class="op">=</span> <span class="va">fev</span><span class="op">$</span><span class="va">pfpr_210</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, deleted_share_year_10 <span class="op">=</span> <span class="va">fev</span><span class="op">$</span><span class="va">freq_strain</span><span class="op">[</span><span class="fl">120</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;             pfpr_210 deleted_share_year_10</span></span>
-<span><span class="co">#&gt; fevers_off 0.4210183             0.1148371</span></span>
-<span><span class="co">#&gt; fevers_on  0.3870173             0.1840897</span></span></code></pre></div>
+<span><span class="co">#&gt; fevers_off 0.4201731             0.1111725</span></span>
+<span><span class="co">#&gt; fevers_on  0.3862586             0.1718066</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="seasonality">Seasonality<a class="anchor" aria-label="anchor" href="#seasonality"></a>

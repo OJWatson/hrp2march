@@ -13,7 +13,7 @@ result goes to hrp2march_run()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">hrp2march</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,7 +48,7 @@ result goes to hrp2march_run()."></head><body>
     </div>
 
     <div class="ref-description section level2">
-    <p>Sets up the age and biting-heterogeneity grid, the strain layer, hrp2malaRia's human and mosquito constants, the
+    <p>Sets up the age and biting-heterogeneity grid, the strain layer, <code>hrp2malaRia</code>'s human and mosquito constants, the
 diagnostics, and the start state. The start is the model's equilibrium without seasonality, with every strain
 detected and full adherence (as the burn-in of the reference runs), and with deleted strains at <code>init_freq</code>. The
 result goes to <code><a href="hrp2march_run.html">hrp2march_run()</a></code>.</p>
@@ -58,7 +58,7 @@ result goes to <code><a href="hrp2march_run.html">hrp2march_run()</a></code>.</p
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">hrp2march_parameters</span><span class="op">(</span></span>
 <span>  EIR <span class="op">=</span> <span class="fl">20</span>,</span>
-<span>  K <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>  K <span class="op">=</span> <span class="fl">8</span>,</span>
 <span>  n_age <span class="op">=</span> <span class="fl">120</span>,</span>
 <span>  n_het <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>  max_age <span class="op">=</span> <span class="fl">100</span>,</span>
@@ -79,11 +79,10 @@ result goes to <code><a href="hrp2march_run.html">hrp2march_run()</a></code>.</p
 <span>  annual_nmf <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.235</span>, <span class="fl">1.841</span>, <span class="fl">1.503</span>, <span class="fl">1.175</span>, <span class="fl">0.928</span>, <span class="fl">0.67</span>, <span class="fl">0.486</span>, <span class="fl">0.512</span>, <span class="fl">0.475</span>, <span class="fl">0.429</span>,</span>
 <span>    <span class="fl">0.652</span>, <span class="fl">0.747</span>, <span class="fl">0.804</span>, <span class="fl">0.789</span><span class="op">)</span>,</span>
 <span>  nmf_multiplier <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  ibm_version <span class="op">=</span> <span class="st">"0.2.2"</span>,</span>
 <span>  ica_var <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  imm_state <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  n_q <span class="op">=</span> <span class="fl">9</span>,</span>
-<span>  tail_r <span class="op">=</span> <span class="fl">1</span></span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -92,9 +91,9 @@ result goes to <code><a href="hrp2march_run.html">hrp2march_run()</a></code>.</p
 
 
 <dl><dt id="arg-eir">EIR<a class="anchor" aria-label="anchor" href="#arg-eir"></a></dt>
-<dd><p>hrp2malaRia's <code>EIR</code> input, per year: it sets the mosquito density by hrp2malaRia's formula. The realised
-EIR is an output (<code>eir_adult</code> matches hrp2malaRia's <code>S.dEIR</code> x 365). With seasonality the density is kept and
-emergence varies around it, as in hrp2malaRia, so the realised annual EIR shifts.</p></dd>
+<dd><p><code>hrp2malaRia</code>'s <code>EIR</code> input, per year: it sets the mosquito density by <code>hrp2malaRia</code>'s formula. The realised
+EIR is an output (<code>eir_adult</code> matches <code>hrp2malaRia</code>'s <code>S.dEIR</code> x 365). With seasonality the density is kept and
+emergence varies around it, as in <code>hrp2malaRia</code>, so the realised annual EIR shifts.</p></dd>
 
 
 <dt id="arg-k">K<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
@@ -103,8 +102,9 @@ linearly in K.</p></dd>
 
 
 <dt id="arg-n-age">n_age<a class="anchor" aria-label="anchor" href="#arg-n-age"></a></dt>
-<dd><p>number of age groups after the first d.E (12) days of life, which have a group each, so the grid has
-<code>n_age + 12</code> groups. The default is accurate; <code>n_age = 12</code> is a coarse grid for quick checks.</p></dd>
+<dd><p>number of age groups after the first <code>d_E</code> days of life (12 by default), which have a group each, so the
+grid has <code>n_age + d_E</code> groups. At least 12, one for each of the 12 fixed age bands. The default is accurate;
+<code>n_age = 12</code> is a coarse grid for quick checks.</p></dd>
 
 
 <dt id="arg-n-het">n_het<a class="anchor" aria-label="anchor" href="#arg-n-het"></a></dt>
@@ -112,14 +112,14 @@ linearly in K.</p></dd>
 
 
 <dt id="arg-max-age">max_age<a class="anchor" aria-label="anchor" href="#arg-max-age"></a></dt>
-<dd><p>oldest age in years, hrp2malaRia's <code>max.age</code>.</p></dd>
+<dd><p>oldest age in years, <code>hrp2malaRia</code>'s <code>max.age</code>.</p></dd>
 
 
 <dt id="arg-ft-rdt-det-rdt-nonadherence-microscopy-use">ft, rdt_det, rdt_nonadherence, microscopy_use<a class="anchor" aria-label="anchor" href="#arg-ft-rdt-det-rdt-nonadherence-microscopy-use"></a></dt>
 <dd><p>the diagnostics: the share of fevers for which treatment is
 sought, the chance an RDT detects a host with only deleted strains, the share of non-adherence to a negative test
 (treated anyway), and the share of cases tested by microscopy. Each is a single value, or a vector of values at the
-knot times <code>tt</code> (days). A value holds from its knot time, that is from day <code>tt + 1</code>, so hrp2malaRia's value for
+knot times <code>tt</code> (days). A value holds from its knot time, that is from day <code>tt + 1</code>, so <code>hrp2malaRia</code>'s value for
 day d of a run is the knot at time d - 1.</p></dd>
 
 
@@ -129,7 +129,7 @@ day d of a run is the knot at time d - 1.</p></dd>
 
 
 <dt id="arg-switch-threshold-switch-delay-switch-microscopy-use">switch_threshold, switch_delay, switch_microscopy_use<a class="anchor" aria-label="anchor" href="#arg-switch-threshold-switch-delay-switch-microscopy-use"></a></dt>
-<dd><p>hrp2malaRia's threshold switch. Once the share of the last
+<dd><p><code>hrp2malaRia</code>'s threshold switch. Once the share of the last
 365 days' clinical cases that carry only deleted strains exceeds <code>switch_threshold</code> (<code>NA</code>: no switch), microscopy
 use becomes <code>switch_microscopy_use</code> after <code>switch_delay</code> years. The window must hold a full 365 days, so the
 switch cannot trigger before day 366.</p></dd>
@@ -141,12 +141,12 @@ for example from <code><a href="seasonality_profile.html">seasonality_profile()<
 
 
 <dt id="arg-season-t-">season_t0<a class="anchor" aria-label="anchor" href="#arg-season-t-"></a></dt>
-<dd><p>hrp2malaRia's global time (days) at the twin's time 0, which sets the day of the year the run starts
+<dd><p><code>hrp2malaRia</code>'s global time (days) at the twin's time 0, which sets the day of the year the run starts
 on: its time at seeding for the reference runs' staging (burn-in, then continuation), 0 for a fresh run.</p></dd>
 
 
 <dt id="arg-fitness">fitness<a class="anchor" aria-label="anchor" href="#arg-fitness"></a></dt>
-<dd><p>relative fitness of deleted strains (hrp2malaRia's <code>fitness</code>): it weights their share of the
+<dd><p>relative fitness of deleted strains (<code>hrp2malaRia</code>'s <code>fitness</code>): it weights their share of the
 reservoir when a new infection's strain is drawn.</p></dd>
 
 
@@ -155,21 +155,12 @@ reservoir when a new infection's strain is drawn.</p></dd>
 
 
 <dt id="arg-nmf">nmf<a class="anchor" aria-label="anchor" href="#arg-nmf"></a></dt>
-<dd><p>include non-malarial fevers (hrp2malaRia's <code>include.nmf</code>).</p></dd>
+<dd><p>include non-malarial fevers (<code>hrp2malaRia</code>'s <code>include.nmf</code>).</p></dd>
 
 
 <dt id="arg-fever-age-breaks-annual-nmf-nmf-multiplier">fever_age_breaks, annual_nmf, nmf_multiplier<a class="anchor" aria-label="anchor" href="#arg-fever-age-breaks-annual-nmf-nmf-multiplier"></a></dt>
-<dd><p>hrp2malaRia's <code>fever.age.breaks</code> (years), <code>annual.nmf.per.age.bracket</code>
+<dd><p><code>hrp2malaRia</code>'s <code>fever.age.breaks</code> (years), <code>annual.nmf.per.age.bracket</code>
 (fevers per person per year, for each of which treatment is sought with probability <code>ft</code>) and <code>nmf.multiplier</code>.</p></dd>
-
-
-<dt id="arg-ibm-version">ibm_version<a class="anchor" aria-label="anchor" href="#arg-ibm-version"></a></dt>
-<dd><p>the hrp2malaRia behaviour to follow, <code>"0.2.2"</code> (the default) or <code>"0.2.3"</code>. Version 0.2.3 fixes
-these: newborns are bitten at their own rate, not their predecessor's, for their first d.E (12) days; hosts who
-died within the d.gam - 1 days the reservoir looks back no longer count in it (0.2.2 counts them, and A hosts with a
-newborn's immunity, so fully infectious); a new infection's strain is drawn from the reservoir d.E + delay.mos days
-earlier, not delay.mos; under-5 cases, severe cases and deaths count ages below 5 years, as their denominator does
-(0.2.2: up to 5 years and a day); the top fever age band is open ended.</p></dd>
 
 
 <dt id="arg-ica-var">ica_var<a class="anchor" aria-label="anchor" href="#arg-ica-var"></a></dt>
@@ -189,10 +180,9 @@ state of the infection and detection and infectiousness of A and U hosts at thei
 <dd><p>normal quadrature nodes for the variance closure.</p></dd>
 
 
-<dt id="arg-tail-r">tail_r<a class="anchor" aria-label="anchor" href="#arg-tail-r"></a></dt>
-<dd><p>shape of the strain-count tail (counts of K or more), a single value or one for each of the states D,
-A, U and T: the size r of a negative binomial for the count above K, so the share of the tail at exactly K is
-(1 + x / r)^-r for a tail mean of K + x. 1 (the default) is the shifted geometric; larger r is closer to Poisson.</p></dd>
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p><code>hrp2malaRia</code> constants to change from their defaults, by name (for example <code>d_T = 6</code>, <code>d.T = 6</code> or
+<code>uV = 14</code>); see <code><a href="ibm_defaults.html">ibm_defaults()</a></code> for every constant, its meaning and its default.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -204,7 +194,7 @@ of groups of the whole grid, daily groups included. The diagnostics are held as 
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Solving the start state is the slow part of a scenario: tens of seconds at the default grid (<code>K = 5</code>, <code>n_age = 120</code>,
+    <p>Solving the start state is the slow part of a scenario: tens of seconds at the default grid (<code>K = 8</code>, <code>n_age = 120</code>,
 <code>n_het = 5</code>) and a couple of seconds for a small one such as <code>n_age = 12, n_het = 2, K = 3</code>. The start depends on <code>EIR</code>,
 the first value of <code>ft</code>, <code>init_freq</code>, <code>nmf</code> and the grid and closure settings. It does not depend on <code>rdt_det</code>,
 <code>rdt_nonadherence</code>, <code>microscopy_use</code>, <code>fitness</code>, the switch or <code>season</code>, so those elements of the returned list
@@ -227,6 +217,9 @@ diagnostics.</p>
 <span class="r-in"><span><span class="co"># the treatment rate steps from 0.4 to 0.6 after one year</span></span></span>
 <span class="r-in"><span><span class="va">pars</span> <span class="op">&lt;-</span> <span class="fu">hrp2march_parameters</span><span class="op">(</span>EIR <span class="op">=</span> <span class="fl">20</span>, tt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">365</span><span class="op">)</span>, ft <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.4</span>, <span class="fl">0.6</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                             n_age <span class="op">=</span> <span class="fl">12</span>, n_het <span class="op">=</span> <span class="fl">2</span>, K <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># a longer refractory period of severe immunity than hrp2malaRia's default</span></span></span>
+<span class="r-in"><span><span class="va">pars</span> <span class="op">&lt;-</span> <span class="fu">hrp2march_parameters</span><span class="op">(</span>EIR <span class="op">=</span> <span class="fl">20</span>, uV <span class="op">=</span> <span class="fl">14.5</span>, n_age <span class="op">=</span> <span class="fl">12</span>, n_het <span class="op">=</span> <span class="fl">2</span>, K <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

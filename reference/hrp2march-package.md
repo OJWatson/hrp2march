@@ -23,8 +23,8 @@ emergence. The compiled model is
 [`vignette("hrp2march")`](https://ojwatson.github.io/hrp2march/articles/hrp2march.md)
 shows how to get started.
 
-The package version follows the hrp2malaRia version the twin mirrors by
-default, 0.2.2.
+The package version follows the `hrp2malaRia` version the twin mirrors,
+0.2.3.
 
 ## See also
 
