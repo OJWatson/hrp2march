@@ -338,6 +338,10 @@ seasonality_profile <- function(ss) {
 #' @param nmf include non-malarial fevers (`hrp2malaRia`'s `include.nmf`).
 #' @param fever_age_breaks,annual_nmf,nmf_multiplier `hrp2malaRia`'s `fever.age.breaks` (years), `annual.nmf.per.age.bracket`
 #'   (fevers per person per year, for each of which treatment is sought with probability `ft`) and `nmf.multiplier`.
+#' @param nmf_ft_da `TRUE` (default): a non-malarial fever in a diseased (D) or asymptomatic (A) host is tested only if
+#'   treatment is sought (`ft`), as in `hrp2malaRia` 0.2.2 and later. `FALSE`: every such fever is tested whatever `ft`,
+#'   as in `hrp2malaRia` before 0.2.2 (the version behind the hrpup simulation bank). Fevers in S and U hosts use `ft`
+#'   either way.
 #' @param ica_var carry the within-cell variance of clinical immunity (a boost renewal process) and take the clinical
 #'   probability phi as its mean over a log-normal with that variance, and the same for severe immunity, with severe
 #'   probability theta over an atom at zero (the never-boosted share) plus a gamma for the rest. `FALSE`: phi and theta
@@ -376,7 +380,7 @@ hrp2march_parameters <- function(EIR = 20, K = 8, n_age = 120, n_het = 5, max_ag
                                  fever_age_breaks = c(-0.1, 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 20, 25, 30, 101),
                                  annual_nmf = c(2.235, 1.841, 1.503, 1.175, 0.928, 0.67, 0.486, 0.512, 0.475,
                                                 0.429, 0.652, 0.747, 0.804, 0.789),
-                                 nmf_multiplier = 1,
+                                 nmf_multiplier = 1, nmf_ft_da = TRUE,
                                  ica_var = TRUE, imm_state = TRUE, n_q = 9, ...) {
   # checks on the strain cap and the age grid (one group for each of age_edges()'s 12 fixed age bands)
   stopifnot(K >= 3)
@@ -556,7 +560,7 @@ hrp2march_parameters <- function(EIR = 20, K = 8, n_age = 120, n_het = 5, max_ag
 
     # the diagnostics at the knots, fitness, and the daily fever chance by group
     tt = tt, ft_v = rep_t(ft), rdt_v = rep_t(rdt_det), mic_v = rep_t(microscopy_use),
-    nad_v = rep_t(rdt_nonadherence), fitness = fitness, pf = pf,
+    nad_v = rep_t(rdt_nonadherence), fitness = fitness, pf = pf, nmf_ft_da = as.numeric(nmf_ft_da),
 
     # the threshold switch: off without a threshold (sw_thr is then unused)
     sw_on = as.integer(!is.null(switch_threshold) && !is.na(switch_threshold)),

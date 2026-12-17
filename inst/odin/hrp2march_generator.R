@@ -153,8 +153,13 @@ qd <- 1 - (1 - rdt) * (1 - nad) * (1 - mic)
 # relative fitness of deleted strains: weights their share of the reservoir when a new infection's strain is drawn
 fitness <- parameter()
 pf <- parameter()   # daily probability of a non-malarial fever, by age (0 without fevers)
-pfT[] <- pf[i] * ft   # ... for which treatment is sought (ft in every fever branch)
-dim(pf, pfT) <- n_age
+pfT[] <- pf[i] * ft   # ... for which treatment is sought (ft), for S and U hosts
+
+# ... and for D and A hosts: ft too, unless nmf_ft_da = 0, where every fever in D or A is tested whatever ft (as
+# hrp2malaRia before 0.2.2)
+nmf_ft_da <- parameter()
+pfD[] <- if (nmf_ft_da == 1) pfT[i] else pf[i]
+dim(pf, pfT, pfD) <- n_age
 
 ## ---- within-cell spread of clinical immunity ----
 # ica_var = 1: carry the within-cell variance VC of ICA and take phi as its mean over a log-normal ICA with that mean
@@ -303,11 +308,11 @@ pT[, ] <- ft * (phi_p[i, j] * (sum(N1b[i, j, ]) + qd * (sum(Nqa[i, j, ]) + sum(N
 # infectable today: pT is the share of infections ending in T, and fevers send D and A hosts to T on about u / 2 days
 # of the window.
 pbc[, ] <- if (i <= n_nb) 1 - cbC[i + n_pad, j] + (1 - frcC) * cbC[i + n_pad - refC, j] + frcC * cbC[i + n_pad - 1 - refC, j] else
-  1 / (1 + h[i, j] * uc * (1 - pT[i, j]) * (1 - pfT[i])^((1 + uc) / 2))
+  1 / (1 + h[i, j] * uc * (1 - pT[i, j]) * (1 - pfD[i])^((1 + uc) / 2))
 rD[, ] <- if (i <= n_nb) 1 - cbD[i + n_pad, j] + (1 - frcD) * cbD[i + n_pad - refD, j] + frcD * cbD[i + n_pad - 1 - refD, j] else
-  1 / (1 + h[i, j] * ud * (1 - pT[i, j]) * (1 - pfT[i])^((1 + ud) / 2))
+  1 / (1 + h[i, j] * ud * (1 - pT[i, j]) * (1 - pfD[i])^((1 + ud) / 2))
 rV[, ] <- if (i <= n_nb) 1 - cbV[i + n_pad, j] + (1 - frcV) * cbV[i + n_pad - refV, j] + frcV * cbV[i + n_pad - 1 - refV, j] else
-  1 / (1 + h[i, j] * uv * (1 - pT[i, j]) * (1 - pfT[i])^((1 + uv) / 2))
+  1 / (1 + h[i, j] * uv * (1 - pT[i, j]) * (1 - pfD[i])^((1 + uv) / 2))
 dim(rB, rD, rV, phi_p, pT) <- c(n_age, n_het)
 
 # b and phi after the day's boosts (the IBM boosts first)
@@ -589,8 +594,8 @@ dim(Su, Sn, Pn) <- c(n_age, n_het)
 # always with wild-type, qd without; S and U only by nonadherence (S to P; U to T with its strains). T and P are untouched.
 # chance a fever sends a host to T, by state (1 D, 2 A, 3 U, 4 T): a hosts (fva) and b hosts (fvb); S hosts take
 # fvb[, 3], to P
-fva[, ] <- if (j == 4) 0 else if (j == 3) pfT[i] * nad else pfT[i] * qd
-fvb[, ] <- if (j == 4) 0 else if (j == 3) pfT[i] * nad else pfT[i]
+fva[, ] <- if (j == 4) 0 else if (j == 3) pfT[i] * nad else pfD[i] * qd
+fvb[, ] <- if (j == 4) 0 else if (j == 3) pfT[i] * nad else pfD[i]
 dim(fva, fvb) <- c(n_age, 4)
 
 # D, A and U lose their fever-treated hosts, and the b hosts' deleted strains, to T
@@ -915,7 +920,7 @@ dim(p0n, dp0, p0f, inp0, p0) <- c(n_age, n_het)
 # oTP[, , k, 2]: shares in T and P k - 1 days on, for days 0 to n_look - 1 (the longer refractory period's day plus
 # one). The next boost comes uC - 1 days on, plus the time left in T and P (R), plus a geometric wait at h.
 # daily chance that an infectable host is sent to T
-cR[, ] <- h[i, j] * pT[i, j] + pfT[i]
+cR[, ] <- h[i, j] * pT[i, j] + pfD[i]
 dim(cR) <- c(n_age, n_het)
 
 # just after the boost all are in T at pT and none in P; then day by day T hosts stay or move to P, P hosts stay,
